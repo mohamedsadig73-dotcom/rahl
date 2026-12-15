@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>نور | NOOR</title>
-<meta name="claude:search" content="NOOR is a Quran reading app in Arabic with a 15-line Madinah-style mushaf page, surah and juz index, search, tafsir panels, a verse-by-verse recitation player, bookmarks, notes and a memorization tracker. It uses deep emerald, ivory and gold with Islamic geometric patterns. Also known as a digital mushaf or Quran reader.">
+<title>رَحْل | Rahl</title>
+<meta name="claude:search" content="Rahl is a Quran reading app in Arabic with a 15-line Madinah-style mushaf page, surah and juz index, search, tafsir panels, a verse-by-verse recitation player, bookmarks, notes and a memorization tracker. It uses deep emerald, ivory and gold with Islamic geometric patterns. Also known as a digital mushaf or Quran reader.">
 <meta name="theme-color" content="#073D32">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -66,7 +66,7 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stro
     <svg class="pat" aria-hidden="true"><defs><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#C5A46D" stroke-width=".8" opacity=".55"><path d="M32 6 39 25 58 32 39 39 32 58 25 39 6 32 25 25Z"/><rect x="18" y="18" width="28" height="28" transform="rotate(45 32 32)"/><rect x="18" y="18" width="28" height="28"/><circle cx="32" cy="32" r="4"/><path d="M0 0 6 6M64 0 58 6M0 64 6 58M64 64 58 58"/></g></pattern><linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#073D32" stop-opacity="0"/><stop offset=".55" stop-color="#073D32" stop-opacity=".2"/><stop offset="1" stop-color="#073D32" stop-opacity=".95"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#st)"/><rect width="100%" height="100%" fill="url(#fade)"/></svg>
     <div class="wrap">
       <div>
-        <div class="brand"><b>نور</b><span>NOOR</span></div>
+        <div class="brand"><b>رَحْل</b><span>RAHL</span></div>
         <h1 class="hello" id="hello">السلام عليكم</h1>
         <div class="dates" id="dates"></div>
         <button class="cont" id="contBtn">
@@ -81,8 +81,11 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stro
         <path d="M44 360V158c0-62 52-104 106-122 54 18 106 60 106 122v202" fill="none" stroke="#C5A46D" stroke-width="1" opacity=".6"/>
         <ellipse cx="150" cy="128" rx="70" ry="80" fill="url(#gl)" opacity=".35"/>
         <g fill="none" stroke="#C5A46D" stroke-width="1.1" opacity=".75"><path d="M150 70 160 98 188 108 160 118 150 146 140 118 112 108 140 98Z"/><circle cx="150" cy="108" r="14"/></g>
-        <path d="M150 165v18M150 214c-26 0-42 18-42 40v20h84v-20c0-22-16-40-42-40Z" stroke="#C5A46D" stroke-width="1.6" fill="#0B4639"/>
-        <path d="M108 274h84l-8 30H116Z" fill="#C5A46D" opacity=".9"/>
+        <g stroke-linecap="round"><path d="M104 252 194 334M196 252 106 334" stroke="#9A7B45" stroke-width="9"/><path d="M104 252 194 334M196 252 106 334" stroke="#C5A46D" stroke-width="5"/></g>
+        <path d="M150 236c-20-13-48-14-66-7l8 24c18-6 40-5 58 7Z" fill="#E9E1D2" stroke="#C5A46D" stroke-width="1.4"/>
+        <path d="M150 236c20-13 48-14 66-7l-8 24c-18-6-40-5-58 7Z" fill="#F8F5EC" stroke="#C5A46D" stroke-width="1.4"/>
+        <path d="M100 236c14-4 30-3 42 3M102 244c13-4 28-3 40 3M158 239c12-6 28-7 42-3M158 247c12-6 27-7 40-3" stroke="#9A7B45" stroke-width="1" fill="none" opacity=".7"/>
+        <path d="M150 236v24" stroke="#9A7B45" stroke-width="1.2"/>
         <path d="M70 330c40-10 120-10 160 0" stroke="#C5A46D" opacity=".5" fill="none"/>
       </svg>
     </div>
@@ -439,7 +442,7 @@ nav.tab a.on{color:var(--mid);background:var(--gold)}
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="hd"><h3 id="shT"></h3><button class="ib" id="shX" aria-label="إغلاق"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="bd" id="shB"></div></div>
 <div class="toast" id="toast"></div>
-<div class="load" id="load"><div><b>نور</b><div style="opacity:.8">جارٍ تحميل نص المصحف…</div><div class="pbar"><i id="lbar"></i></div><small id="lpct" style="opacity:.7;font-family:Inter,sans-serif"></small></div></div>
+<div class="load" id="load"><div><b>رَحْل</b><div style="opacity:.8">جارٍ تحميل نص المصحف…</div><div class="pbar"><i id="lbar"></i></div><small id="lpct" style="opacity:.7;font-family:Inter,sans-serif"></small></div></div>
 
 <script>
 {
@@ -483,7 +486,7 @@ function sheet(title,html,after){$('#sheet').classList.remove('big');$('#shT').t
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');$$('.w.sel').forEach(e=>e.classList.remove('sel'))}
 $('#shX').onclick=closeSheet;$('#scrim').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-const soon=name=>sheet(name,`<p style="margin:0 0 14px">هذه الميزة ضمن المراحل القادمة من بناء «نور»، وستعتمد على مصادر موثّقة ومنسوبة لأصحابها.</p><div class="soon" style="display:inline-block">قيد التطوير</div>`);
+const soon=name=>sheet(name,`<p style="margin:0 0 14px">هذه الميزة ضمن المراحل القادمة من بناء «رَحْل»، وستعتمد على مصادر موثّقة ومنسوبة لأصحابها.</p><div class="soon" style="display:inline-block">قيد التطوير</div>`);
 
 // ---------- HOME ----------
 const DAILY=[[1,2],[2,152],[2,186],[2,286],[3,139],[3,190],[13,28],[14,7],[20,114],[29,69],[39,53],[40,60],[65,3],[94,6],[93,5],[2,255],[17,82],[3,8],[49,13],[55,13],[18,10],[25,74],[59,22],[16,97],[33,41],[73,20],[2,201],[57,4],[67,2],[112,1]];
@@ -720,7 +723,7 @@ const A={cur:-1,from:0,to:0,playing:false,repLeft:0,rngLeft:0,inBas:false,sleepA
     $('#lQari').textContent=(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1]+(ap.rep>1?` · تكرار ${ar(ap.rep)}`:'');
     const v=location.hash.slice(1)||'home';$('#mini').hidden=!on||v==='listen';
     $('#mTn').textContent=sName(r.s)+' · '+ar(r.n);$('#mTs').textContent=(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1];
-    if('mediaSession' in navigator&&on){try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+sName(r.s)+' — '+ar(r.n),artist:(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1],album:'نور'})}catch(e){}}}
+    if('mediaSession' in navigator&&on){try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+sName(r.s)+' — '+ar(r.n),artist:(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1],album:'رَحْل'})}catch(e){}}}
 };
 function hl(){$$('#stage .w.play').forEach(e=>e.classList.remove('play'));if(A.cur<0||A.inBas)return;
   const onM=$('#v-mushaf').classList.contains('on');
@@ -818,9 +821,9 @@ function renderAccount(){
 $('#v-account').addEventListener('click',e=>{const x=e.target.closest('.li[data-a]');if(x)openAyah(+x.dataset.a)});
 const applyTheme=()=>{if(st.theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=st.theme};
 $('#themeSeg').onclick=e=>{const b=e.target.closest('[data-t]');if(b){st.theme=b.dataset.t;save();applyTheme();renderAccount()}};
-$('#bkCopy').onclick=()=>copy(JSON.stringify({noor:1,date:today(),...st}));
+$('#bkCopy').onclick=()=>copy(JSON.stringify({rahl:1,date:today(),...st}));
 $('#bkShow').onclick=()=>{$('#bkBox').hidden=!$('#bkBox').hidden};
-$('#bkDo').onclick=()=>{try{const o=JSON.parse($('#bkTxt').value);if(!o.noor)throw 0;delete o.noor;delete o.date;Object.assign(st,o);save();applyTheme();toast('تمت الاستعادة');renderAccount()}catch(e){toast('النص غير صالح')}};
+$('#bkDo').onclick=()=>{try{const o=JSON.parse($('#bkTxt').value);if(!o.rahl&&!o.noor)throw 0;delete o.rahl;delete o.noor;delete o.date;Object.assign(st,o);save();applyTheme();toast('تمت الاستعادة');renderAccount()}catch(e){toast('النص غير صالح')}};
 
 // ---------- boot ----------
 async function load(){
@@ -839,7 +842,7 @@ async function load(){
 }
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-load().catch(e=>{$('#load').querySelector('div').innerHTML='<b>نور</b><p>تعذّر تحميل نص المصحف. أعد فتح الصفحة.</p>';console.error(e)});
+load().catch(e=>{$('#load').querySelector('div').innerHTML='<b>رَحْل</b><p>تعذّر تحميل نص المصحف. أعد فتح الصفحة.</p>';console.error(e)});
 }
 </script>
 </body>

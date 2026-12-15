@@ -1,5 +1,5 @@
-// NOOR service worker: app shell offline, tafsir cached on use, recitations served from the audio cache when downloaded.
-const SHELL='noor-shell-v2', DATA='noor-data-v1', AUDIO='noor-audio-v1';
+// Rahl service worker: app shell offline, tafsir cached on use, recitations served from the audio cache when downloaded.
+const SHELL='noor-shell-v3', DATA='noor-data-v1', AUDIO='noor-audio-v1';
 const CORE=['./','index.html','quran.json','imla.json','hafs.ttf','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('noor-shell')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
