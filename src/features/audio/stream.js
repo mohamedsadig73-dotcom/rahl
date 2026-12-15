@@ -48,7 +48,10 @@ export function createStream(au, hooks) {
     sb.timestampOffset = start;
     sb.appendBuffer(buf);
     await idle();
-    const seg = { src, start, end: Math.max(tail(), start) };
+    const end = tail();
+    // some engines accept MP3 in Media Source (isTypeSupported says yes) but buffer nothing: treat as unusable
+    if (!(end > start + 0.01)) { const e = new Error('appended audio was not buffered'); e.unusable = true; throw e; }
+    const seg = { src, start, end };
     segs.push(seg);
     return seg;
   }
@@ -87,10 +90,12 @@ export function createStream(au, hooks) {
         hooks.error(src, e); return;
       }
       if (my !== token) return;
-      everOk = true;
       const atBoundary = fresh || idx < 0 || au.currentTime >= segs[idx].end - 0.35;
       await dropAfter(idx);
-      const seg = await appendSeg(src, buf);
+      let seg;
+      try { seg = await appendSeg(src, buf); }
+      catch (e) { pending = false; if (e.unusable && !everOk) { hooks.unusable(e); return; } throw e; }
+      everOk = true;
       idx = segs.length - 1; pending = false;
       if (Math.abs(au.currentTime - seg.start) > 0.05 && !(atBoundary && au.currentTime < seg.start)) au.currentTime = seg.start; // jump, or skip audio the player no longer wants
       hooks.started(src);

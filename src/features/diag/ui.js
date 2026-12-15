@@ -21,6 +21,7 @@ const srcName = () => ((au && au.currentSrc && !au.currentSrc.startsWith('blob:'
 if (au) for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting', 'stalled', 'error', 'abort']) {
   au.addEventListener(ev, () => logEv(ev, srcName() + (ev === 'error' && au.error ? ' code=' + au.error.code : '')));
 }
+if (au) au.addEventListener('rahl:mode', (e) => logEv('mode', String(e.detail)));
 if (au) au.addEventListener('rahl:segment', (e) => logEv('ayah', String(e.detail || '').split('/').slice(-2).join('/') + ' [' + audioMode() + ']'));
 document.addEventListener('visibilitychange', () => logEv('screen:' + (document.hidden ? 'hidden' : 'visible')));
 // page lifecycle: tells a frozen page (freeze → resume) from one the system closed and reloaded (app:start)

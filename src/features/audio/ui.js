@@ -65,7 +65,7 @@ const STREAM=streamSupported()?createStream(au,{
   boundary:()=>{A.ended();if(A.cur<0||!A.playing){au.pause();if(A.cur<0){STREAM.reset();au.removeAttribute('src')}}}, // recitation finished: close the stream
   started:src=>{A.retried=false;A.skips=0;$('#lNotice').hidden=true;au.dispatchEvent(new CustomEvent('rahl:segment',{detail:src}))},
   error:src=>{if(A.cur>=0&&A.curSrc===src)A.onErr()},
-  unusable:()=>{useStream=false;STREAM.reset();au.removeAttribute('src');if(A.cur>=0&&A.curSrc)A.load(A.curSrc)},
+  unusable:e=>{useStream=false;STREAM.reset();au.removeAttribute('src');au.dispatchEvent(new CustomEvent('rahl:mode',{detail:'file — '+((e&&e.message)||'stream unavailable')}));if(A.cur>=0&&A.curSrc)A.load(A.curSrc)},
 }):null;
 let useStream=!!STREAM;
 const replan=()=>{if(STREAM&&useStream&&A.cur>=0)STREAM.replan()};
