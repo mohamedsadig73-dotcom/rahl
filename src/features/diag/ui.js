@@ -20,6 +20,15 @@ if (au) for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting', 'stall
   au.addEventListener(ev, () => logEv(ev, (au.currentSrc || '').split('/').slice(-2).join('/') + (ev === 'error' && au.error ? ' code=' + au.error.code : '')));
 }
 document.addEventListener('visibilitychange', () => logEv('screen:' + (document.hidden ? 'hidden' : 'visible')));
+// page lifecycle: tells a frozen page (freeze → resume) from one the system closed and reloaded (app:start)
+logEv('app:start', (performance.getEntriesByType('navigation')[0]?.type || '') + (document.wasDiscarded ? ' (discarded)' : ''));
+document.addEventListener('freeze', () => logEv('page:freeze')); document.addEventListener('resume', () => logEv('page:resume'));
+addEventListener('pagehide', (e) => logEv('page:hide', e.persisted ? 'bfcache' : '')); addEventListener('pageshow', (e) => { if (e.persisted) logEv('page:show', 'bfcache'); });
+if (au) {
+  au.addEventListener('emptied', () => logEv('emptied'));
+  // heartbeat while playing: shows whether audio really advanced with the screen locked
+  setInterval(() => { if (!au.paused && !au.ended) logEv('beat', `${(au.currentSrc || '').split('/').pop()} t=${au.currentTime.toFixed(1)}${document.hidden ? ' (screen off)' : ''}`); }, 10000);
+}
 addEventListener('online', () => logEv('net:online')); addEventListener('offline', () => logEv('net:offline'));
 
 // ---------- staging marker ----------
