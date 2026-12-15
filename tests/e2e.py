@@ -12,8 +12,21 @@ results = []
 def check(name, ok, evidence=''):
     results.append((name, bool(ok), evidence)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{evidence}]' if evidence else ''), flush=True)
 
+BROWSER = os.environ.get('BROWSER', 'chromium')  # chromium | webkit
+CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy"[^>]*>')
+
+async def _strip_csp(route):
+    # WebKit ignores bypass_csp for a <meta> CSP; for the test harness only, serve the page without it (T28 keeps it)
+    if route.request.resource_type != 'document':
+        return await route.fallback()
+    r = await route.fetch()
+    await route.fulfill(response=r, body=CSP_META.sub('', await r.text()))
+
 async def new_page(b, w=400, h=860, tz='Asia/Qatar', **kw):
-    ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id=tz, bypass_csp=kw.pop('bypass_csp', True), **kw)
+    bypass = kw.pop('bypass_csp', True)
+    ctx = await b.new_context(viewport={'width': w, 'height': h}, timezone_id=tz, bypass_csp=bypass, **kw)
+    if bypass and BROWSER == 'webkit':
+        await ctx.route('**/*', _strip_csp)
     pg = await ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     return ctx, pg
@@ -27,7 +40,6 @@ async def boot(pg, hash='home', state=None):
 
 async def main():
     async with async_playwright() as p:
-        BROWSER = os.environ.get('BROWSER', 'chromium')  # chromium | webkit
         b = await (p.webkit.launch() if BROWSER == 'webkit' else p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']))
         print('browser:', BROWSER, b.version)
 
