@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Legacy application code, moved verbatim from index.html (stage S1).
 // Pieces move out into core/* and features/* in later stages.
+import { SUPABASE, mergeState as mergeStates, syncOnce, supabaseRemote } from '../core/sync';
 import { openStore, sanitize as sanitizeState } from '../core/store';
 import { ar as arDigits, mark as ayahMark, bs as bsearch, createQuran, loadQuranData, integrityFacts, textSha } from '../core/quran';
 {
@@ -539,30 +540,16 @@ function renderPlan(){const box=$('#hPlan');box.classList.add('plan');srsSync();
 }
 
 // ---------- SYNC (Supabase: email magic link, one row per user, field-wise merge) ----------
-const SB={url:'https://frwkdyqjkjorvytszmjf.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd2tkeXFqa2pvcnZ5dHN6bWpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDY2NTUsImV4cCI6MjExMjg4MjY1NX0.1gUJQWJSx-mJsJ-WfaAX8MOKBdWGiSDtW-JQPYebLk8'}; // public anon key: access is enforced by RLS
+const SB=SUPABASE; // public anon key: access is enforced by RLS
 let sbc=null,sbUser=null,syncT=null,syncing=false;
-const uniq=a=>[...new Set(a)];
-function mergeState(L,R){const o=Object.assign({},(R._t||0)>(L._t||0)?R:L);
-  const lc=L.ct||{},rc=R.ct||{};o.ct=Object.assign({},rc);for(const [k,v] of Object.entries(lc))if(!o.ct[k]||v[0]>=o.ct[k][0])o.ct[k]=v;
-  const pick=(kind,id,inL,inR)=>{const a=lc[kind+':'+id],b=rc[kind+':'+id];if(a&&(!b||a[0]>=b[0]))return a[1]?'L':null;if(b)return b[1]?'R':null;return inL?'L':inR?'R':null};
-  for(const k of ['bm','fav','mem']){const Ls=new Set(L[k]||[]),Rs=new Set(R[k]||[]);o[k]=uniq([...Ls,...Rs]).filter(id=>pick(k,id,Ls.has(id),Rs.has(id)))}
-  const Ln=L.notes||{},Rn=R.notes||{};o.notes={};for(const id of uniq([...Object.keys(Ln),...Object.keys(Rn)])){const w=pick('notes',id,id in Ln,id in Rn);if(w)o.notes[id]=(w==='L'?Ln[id]:Rn[id])??Ln[id]??Rn[id]}
-  o.log={};for(const d of uniq([...Object.keys(L.log||{}),...Object.keys(R.log||{})]))o.log[d]=uniq([...((L.log||{})[d]||[]),...((R.log||{})[d]||[])]);
-  o.srs=Object.assign({},R.srs||{});for(const [p,v] of Object.entries(L.srs||{}))if(!o.srs[p]||v.due>o.srs[p].due)o.srs[p]=v;
-  const lk=L.kh,rk=R.kh;if(lk&&rk&&lk.start===rk.start&&lk.from===rk.from){o.kh=Object.assign({},lk,{read:uniq([...lk.read,...rk.read])});o.kh.log={};for(const d of uniq([...Object.keys(lk.log||{}),...Object.keys(rk.log||{})]))o.kh.log[d]=Math.max((lk.log||{})[d]||0,(rk.log||{})[d]||0)}
-  else o.kh=(lk&&rk)?(lk.start>=rk.start?lk:rk):(lk||rk||null);
-  o.hp=L.hp||R.hp||null;return o}
+const mergeState=mergeStates;
 function loadSB(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='lib/supabase.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function syncInit(){if(!SB.url||!SB.key)return;try{await loadSB();sbc=window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,detectSessionInUrl:true}});
   const {data}=await sbc.auth.getSession();sbUser=data.session?.user||null;sbc.auth.onAuthStateChange((_e,s)=>{const was=sbUser;sbUser=s?.user||null;if(sbUser&&!was)syncNow();renderSync()});if(sbUser)syncNow();renderSync()}catch(e){console.warn('sync init',e)}}
 async function syncNow(manual){if(!sbc||!sbUser||syncing)return;syncing=true;renderSync();
-  try{let done=false;
-    for(let attempt=0;attempt<4&&!done;attempt++){ // read → merge → compare-and-swap write; retry if another device wrote in between
-      const {data,error}=await sbc.from('rahl_state').select('data,rev').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;
-      const merged=data?.data?mergeState(st,Object.assign(sanitize(data.data),{ct:data.data.ct||{}})):st;
-      const {data:rev,error:e2}=await sbc.rpc('rahl_push',{p_data:merged,p_base:data?data.rev:null});if(e2)throw e2;
-      if(rev!==null){Object.assign(st,merged);st._t=Date.now();done=true}}
-    if(!done)throw new Error('conflict');
+  try{ // read → merge → compare-and-swap write, retried if another device wrote in between (core/sync)
+    const merged=await syncOnce(st,supabaseRemote(sbc,sbUser.id),sanitize);
+    Object.assign(st,merged);st._t=Date.now();
     st._synced=Date.now();flush();if(manual)toast('تمت المزامنة');route()}catch(e){console.warn(e);if(manual)toast('تعذّرت المزامنة — تحقق من الاتصال')}
   syncing=false;renderSync()}
 addEventListener('online',()=>{if(sbUser)syncNow()});
