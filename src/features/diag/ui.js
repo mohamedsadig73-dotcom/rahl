@@ -88,6 +88,14 @@ async function collect() {
   const t0 = performance.now();
   let ea = 'غير متاح'; try { await fetch('https://everyayah.com/data/Alafasy_128kbps/001001.mp3', { method: 'HEAD', mode: 'no-cors', cache: 'no-store' }); ea = `متاح (${Math.round(performance.now() - t0)} م.ث)`; } catch (e) { /* offline */ }
   add('الاتصال', 'خادم التلاوات EveryAyah', ea.startsWith('متاح'), ea);
+  // S9 prerequisites: can the app read recitation bytes (CORS), and can this browser stream MP3 through Media Source?
+  let cors = 'غير متاح';
+  try { const r = await fetch('https://everyayah.com/data/Alafasy_128kbps/112001.mp3', { mode: 'cors', cache: 'no-store' }); const b = await r.arrayBuffer(); cors = r.ok ? `مسموح (${(b.byteLength / 1024).toFixed(0)} ك.ب)` : 'HTTP ' + r.status; }
+  catch (e) { cors = navigator.onLine ? 'غير مسموح (CORS)' : 'لا اتصال'; }
+  add('الاتصال', 'قراءة ملفات التلاوة (CORS)', cors.startsWith('مسموح'), cors);
+  const MS = window.ManagedMediaSource || window.MediaSource;
+  const mse = MS ? (MS.isTypeSupported('audio/mpeg') ? 'مدعوم' + (window.ManagedMediaSource ? ' (Managed)' : '') : 'لا يدعم MP3') : 'غير مدعوم';
+  add('الاتصال', 'التدفّق الصوتي المتصل (Media Source)', mse.startsWith('مدعوم'), mse);
   // storage
   const raw = localStorage.getItem(ENV.storageKey) || '';
   const keys = Object.keys(localStorage).filter((k) => k.startsWith(ENV.storageKey));
