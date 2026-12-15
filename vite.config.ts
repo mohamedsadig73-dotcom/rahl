@@ -5,20 +5,25 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 
+/** Output folder as resolved by Vite (respects --outDir). */
+let outDir = 'dist';
+
 /** Fails the build if the Quran text, font or search index differ from tools/fingerprints.json. */
 const quranIntegrity = (): Plugin => ({
   name: 'rahl-quran-integrity',
   apply: 'build',
+  configResolved(c) { outDir = c.build.outDir; },
   buildStart() { execFileSync('node', ['tools/verify-quran.mjs', 'public'], { stdio: 'inherit' }); },
-  closeBundle() { execFileSync('node', ['tools/verify-quran.mjs', 'dist'], { stdio: 'inherit' }); },
+  closeBundle() { execFileSync('node', ['tools/verify-quran.mjs', outDir], { stdio: 'inherit' }); },
 });
 
 /** Writes dist/sw.js from public/sw.js: a content-derived VERSION and the exact precache list of the build. */
 const serviceWorker = (): Plugin => ({
   name: 'rahl-service-worker',
   apply: 'build',
+  configResolved(c) { outDir = c.build.outDir; },
   closeBundle() {
-    const dist = 'dist';
+    const dist = outDir;
     const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
     const files = walk(dist).map((p) => relative(dist, p).split('\\').join('/'));
     const core = ['./', ...files.filter((f) => !f.startsWith('t/') && f !== 'sw.js' && f !== '.nojekyll' && !/\.map$/.test(f))].sort();

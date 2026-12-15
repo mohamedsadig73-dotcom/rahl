@@ -70,8 +70,43 @@ jobs:
           path: tests/results.json
           if-no-files-found: ignore
 
+  review:
+    # differential review against the live version (legacy-v1 = main): identical behaviour, safe data migration, clean SW updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci && npm run build
+      - name: Second build (newer version) for the update test
+        run: |
+          sed -i 's#</body>#<!-- ci update-test build -->\n</body>#' index.html
+          npx vite build --outDir ../dist2 --emptyOutDir
+          git checkout index.html
+      - name: Install Playwright
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Live version (legacy-v1)
+        run: |
+          git fetch --depth=1 origin legacy-v1
+          git worktree add ../legacy FETCH_HEAD
+      - name: Parity (same outputs on 604 pages, search, tafsir, recitation, plans, prayer, state)
+        run: |
+          python3 tests/serve.py 8771 ../legacy no-cache &
+          python3 tests/serve.py 8772 dist no-cache &
+          sleep 1
+          python3 tests/parity.py http://localhost:8771/ http://localhost:8772/
+      - name: noor.v1 migration (8 data cases)
+        run: python3 tests/migration.py http://localhost:8771/ http://localhost:8772/
+      - name: Service-worker updates and offline reading
+        run: python3 -u tests/sw_offline.py ../legacy dist ../dist2
+
   deploy:
-    needs: test
+    needs: [test, review]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
