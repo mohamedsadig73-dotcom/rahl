@@ -12,4 +12,5 @@ import '../features/prayer/ui.js';
 import '../features/khatmah/ui.js';
 import '../features/hifz/plan-ui.js';
 import '../features/account/sync-ui.js';
+import '../features/diag/ui.js';
 import './boot.js';

@@ -1,10 +1,8 @@
 import type { Remote } from './engine';
 
-/** Project «rahl». The anon key is public by design: every row is protected by RLS (owner only). */
-export const SUPABASE = {
-  url: 'https://frwkdyqjkjorvytszmjf.supabase.co',
-  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyd2tkeXFqa2pvcnZ5dHN6bWpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDY2NTUsImV4cCI6MjExMjg4MjY1NX0.1gUJQWJSx-mJsJ-WfaAX8MOKBdWGiSDtW-JQPYebLk8',
-};
+import { ENV } from '../../app/env';
+/** Supabase project of this build (production «rahl» or staging «rahl-staging»); public anon key, access enforced by RLS. */
+export const SUPABASE = ENV.supabase;
 
 /** Minimal surface of the supabase-js client used here. */
 export interface SbClient {

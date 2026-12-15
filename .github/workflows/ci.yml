@@ -104,6 +104,10 @@ jobs:
         run: python3 tests/migration.py http://localhost:8771/ http://localhost:8772/
       - name: Service-worker updates and offline reading
         run: python3 -u tests/sw_offline.py ../legacy dist ../dist2
+      - name: Staging isolation (live /rahl/ and /rahl-staging/ on one origin)
+        run: |
+          npm run build:staging
+          python3 -u tests/staging.py ../legacy dist-staging
 
   deploy:
     needs: [test, review]

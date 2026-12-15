@@ -4,6 +4,8 @@ export interface StorageLike { getItem(k: string): string | null; setItem(k: str
 
 export interface StoreOptions {
   storage: StorageLike;
+  /** storage key (default noor.v1); backup = key + '.backup', unreadable data = key + '.corrupt.<time>' */
+  key?: string;
   /** called once when a write fails (quota, private mode) */
   onSaveError?: () => void;
   /** called after every save() — used to schedule sync */
@@ -45,12 +47,13 @@ export interface Store {
  */
 export function openStore(opt: StoreOptions): Store {
   const { storage } = opt;
+  const KEY = opt.key ?? STORAGE_KEY, BKEY = opt.key ? opt.key + '.backup' : BACKUP_KEY, CPREFIX = opt.key ? opt.key + '.corrupt.' : CORRUPT_KEY_PREFIX;
   const now = opt.now ?? Date.now;
   const st = defaults();
   const report: OpenReport = { status: 'empty', backedUp: false };
 
   let raw: string | null = null;
-  try { raw = storage.getItem(STORAGE_KEY); } catch { /* storage unavailable: run in memory */ }
+  try { raw = storage.getItem(KEY); } catch { /* storage unavailable: run in memory */ }
 
   if (raw !== null) {
     let parsed: unknown;
@@ -61,14 +64,14 @@ export function openStore(opt: StoreOptions): Store {
       const v = (parsed as { v?: unknown }).v;
       report.fromV = typeof v === 'number' ? v : undefined;
       let hasBackup = false;
-      try { hasBackup = storage.getItem(BACKUP_KEY) !== null; } catch { /* ignore */ }
+      try { hasBackup = storage.getItem(BKEY) !== null; } catch { /* ignore */ }
       if (!hasBackup || report.fromV !== SCHEMA_V) {
-        try { storage.setItem(BACKUP_KEY, JSON.stringify({ at: now(), fromV: report.fromV ?? null, raw })); report.backedUp = true; } catch { /* quota: keep going */ }
+        try { storage.setItem(BKEY, JSON.stringify({ at: now(), fromV: report.fromV ?? null, raw })); report.backedUp = true; } catch { /* quota: keep going */ }
       }
       Object.assign(st, sanitize(parsed));
     } else {
       report.status = 'corrupt';
-      const k = CORRUPT_KEY_PREFIX + now();
+      const k = CPREFIX + now();
       try { storage.setItem(k, raw); report.corruptKey = k; } catch { /* ignore */ }
     }
   }
@@ -81,7 +84,7 @@ export function openStore(opt: StoreOptions): Store {
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
-    try { storage.setItem(STORAGE_KEY, JSON.stringify(st)); }
+    try { storage.setItem(KEY, JSON.stringify(st)); }
     catch { if (!warned) { warned = true; opt.onSaveError?.(); } }
   };
   return {

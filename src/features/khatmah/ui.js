@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { ENV } from '../../app/env';
 // Moved from src/app/legacy.js (stage S6). Imports and exports generated from scope analysis.
 import { gcalUrl as gcalUrlL, icsText, khRead as khReadL, khStat as khStatL } from './';
 import { $, Q, W2A, ar, esc, ref, sName, save, st, toast, today } from '../../app/context';
@@ -19,7 +20,7 @@ function renderKh(){const box=$('#khBox'),s=khStat();$('#khBtnT').textContent=s?
    <div class="bar"><i style="width:${(s.done/s.total*100).toFixed(1)}%"></i></div><div class="tag" style="margin-top:6px">أنجزت ${ar(s.done)} من ${ar(s.total)} صفحة · متبقٍّ ${ar(s.daysLeft)} يوماً</div>
    ${s.todayDone<s.target?`<button class="btn pri" id="khGo" style="margin-top:10px">ابدأ الورد</button>`:''}</div>`;
   const g=$('#khGo');if(g)g.onclick=()=>{st.page=s.next;st.mode='page';st.ayah=W2A[Q.p[s.next-1]];save();go('mushaf')}}
-const APP_URL='https://mohamedsadig73-dotcom.github.io/rahl/';
+const APP_URL=ENV.appUrl;
 const gcalUrl=(title,days,time,details)=>gcalUrlL(title,days,time,details,today(),Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Qatar');
 function icsFile(title,days,time,details){const body=icsText(title,days,time,details,today(),new Date());
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='rahl-reminder.ics';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { ENV } from '../../app/env';
 // Moved from src/app/legacy.js (stage S6). Imports and exports generated from scope analysis.
 import { $, $$, Q, W2A, aText, ar, esc, mark, nA, pageOfA, ref, refTxt, sName, save, st, toast } from '../../app/context';
 import { renderFlow, renderPage } from '../mushaf/ui';
@@ -97,7 +98,7 @@ function setRange(){const s=+$('#lSur').value,n=Q.S[s][3];let f=Math.min(n,Math.
 // play from the listen tab honours the chosen range
 $('#aPlay').onclick=()=>{if(A.cur<0){const s=+$('#lSur').value,base=Q.S[s][4];A.playFrom(base+(+$('#lFrom').value||1)-1,base+(+$('#lTo').value||Q.S[s][3])-1)}else A.toggle()};
 // offline download via Cache API (served by sw.js on the hosted version)
-const ACACHE='noor-audio-v1';
+const ACACHE=ENV.audioCache;
 async function dlStatus(){const s=+$('#lSur').value;if(!('caches' in window)){$('#dlTxt').textContent='';return}
   try{const c=await caches.open(ACACHE);const n=Q.S[s][3];let have=0;for(let a=0;a<n;a++)if(await c.match(aUrl(Q.S[s][4]+a)))have++;
     $('#dlProg').style.width=(have/n*100)+'%';$('#dlTxt').textContent=have===n?'محمّلة ✓':have?ar(have)+' / '+ar(n):'';$('#dlBtn').textContent=have===n?'حذف التحميل':'تحميل السورة'}catch(e){$('#dlTxt').textContent=''}}

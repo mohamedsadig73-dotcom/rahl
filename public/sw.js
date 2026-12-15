@@ -4,10 +4,11 @@
 // - tafsir: cached on first use
 // - recitations: served from the audio cache when the user downloaded the surah
 const VERSION='__VERSION__'; // replaced at build time (vite.config.ts)
-const SHELL='rahl-shell-'+VERSION, DATA='noor-data-v1', AUDIO='noor-audio-v1';
+const NAMES=['__NAMES__']; // [shell prefix, data cache, audio cache] — filled in by the build per environment
+const SHELL=NAMES[0]+VERSION, DATA=NAMES[1], AUDIO=NAMES[2];
 const CORE=['__CORE__']; // replaced at build time with every built file except tafsir
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('rahl-shell-')||k.startsWith('noor-shell'))&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(NAMES[0]==='rahl-shell-'?(k.startsWith('rahl-shell-')||k.startsWith('noor-shell')):k.startsWith(NAMES[0]))&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const put=(cache,req,res)=>{if(res&&res.ok)caches.open(cache).then(c=>c.put(req,res)).catch(()=>{});};
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url);

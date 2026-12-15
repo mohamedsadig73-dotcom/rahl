@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { ENV } from './env';
 // Moved from src/app/legacy.js (stage S6). Imports and exports generated from scope analysis.
 import { ar as arDigits, bs as bsearch, createQuran, mark as ayahMark } from '../core/quran';
 import { today as todayStr } from '../core/date';
@@ -11,7 +12,7 @@ const today=()=>todayStr();
 const LS=(()=>{try{return localStorage}catch(e){return {getItem:()=>null,setItem:()=>{throw new Error('storage unavailable')}}}})();
 // hooks set by later modules (keeps this module free of imports from features)
 const hooks={onChange:null};
-const STORE=openStore({storage:LS,onSaveError:()=>toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً'),onChange:()=>{if(hooks.onChange)hooks.onChange()}});
+const STORE=openStore({storage:LS,key:ENV.storageKey,onSaveError:()=>toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً'),onChange:()=>{if(hooks.onChange)hooks.onChange()}});
 const st=STORE.state;
 if(STORE.report.status==='corrupt')console.warn('noor.v1 was unreadable; kept as',STORE.report.corruptKey);
 const sanitize=sanitizeState;

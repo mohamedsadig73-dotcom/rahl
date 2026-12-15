@@ -2,3 +2,4 @@ node_modules/
 dist/
 tests/results.json
 tests/parity.json
+dist-staging/

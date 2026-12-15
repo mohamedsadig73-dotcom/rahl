@@ -5,15 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>رَحْل | Rahl</title>
 <meta name="claude:search" content="Rahl is a Quran reading app in Arabic with a 15-line Madinah-style mushaf page, surah and juz index, search, tafsir panels, a verse-by-verse recitation player, bookmarks, notes and a memorization tracker. It uses deep emerald, ivory and gold with Islamic geometric patterns. Also known as a digital mushaf or Quran reader.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://everyayah.com; connect-src 'self' https://everyayah.com https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: https://everyayah.com; connect-src 'self' https://everyayah.com https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#073D32">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -205,6 +202,14 @@
 </section>
 
 <!-- ============ ACCOUNT ============ -->
+<section class="view" id="v-diag">
+  <div class="wrap">
+    <a class="back" href="#account">→ حسابي</a>
+    <h1 style="font-size:32px">التشخيص</h1>
+    <div class="tag">حالة التطبيق على هذا الجهاز. لا يرسل شيئاً إلا إذا نسخت التقرير بنفسك.</div>
+    <div id="diagBox"></div>
+  </div>
+</section>
 <section class="view" id="v-account">
   <div class="wrap">
     <h1 style="font-size:32px">حسابي</h1>
