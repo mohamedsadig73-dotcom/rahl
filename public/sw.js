@@ -7,14 +7,25 @@ const VERSION='__VERSION__'; // replaced at build time (vite.config.ts)
 const NAMES=['__NAMES__']; // [shell prefix, data cache, audio cache] — filled in by the build per environment
 const SHELL=NAMES[0]+VERSION, DATA=NAMES[1], AUDIO=NAMES[2];
 const CORE=['__CORE__']; // replaced at build time with every built file except tafsir
-self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
+// Install only a consistent set: a CDN may still serve the previous index.html for minutes after a deploy. If the page
+// just fetched references files that are not in this build, give up now (the current version stays intact) and let the
+// browser retry on a later launch, instead of activating a cache whose page cannot load.
+const refsOf=html=>[...html.matchAll(/(?:src|href)="(?:\.\/)?(assets\/[^"]+)"/g)].map(m=>m[1]);
+self.addEventListener('install',e=>{e.waitUntil((async()=>{
+  const c=await caches.open(SHELL);
+  await c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})));
+  for(const k of ['index.html','./']){const r=await c.match(k);const miss=r?refsOf(await r.text()).filter(a=>!CORE.includes(a)):['(missing '+k+')'];
+    if(miss.length){await caches.delete(SHELL);throw new Error('stale '+k+': '+miss.join(','))}}
+  await self.skipWaiting()})())});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(NAMES[0]==='rahl-shell-'?(k.startsWith('rahl-shell-')||k.startsWith('noor-shell')):k.startsWith(NAMES[0]))&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const put=(cache,req,res)=>{if(res&&res.ok)caches.open(cache).then(c=>c.put(req,res)).catch(()=>{});};
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url);
   if(u.hostname==='everyayah.com'){e.respondWith(caches.open(AUDIO).then(c=>c.match(req.url)).then(r=>r||fetch(req)));return}
   if(req.method!=='GET')return;
-  if(req.mode==='navigate'){e.respondWith(fetch(req).then(r=>{put(SHELL,'index.html',r.clone());return r}).catch(()=>caches.match('index.html',{ignoreSearch:true})));return}
+  if(req.mode==='navigate'){e.respondWith(fetch(req.url,{cache:'no-cache',credentials:'same-origin'}).then(r=>{if(!r.ok)return r;return r.clone().text().then(h=>{if(!refsOf(h).some(a=>!CORE.includes(a))){put(SHELL,'index.html',r.clone());return r}
+    // page from another build (stale CDN, or a newer deploy this worker does not know yet): serve our own consistent copy
+    return caches.match('index.html',{ignoreSearch:true}).then(own=>own||r)})}).catch(()=>caches.match('index.html',{ignoreSearch:true})));return}
   if(u.origin===location.origin&&u.pathname.includes('/t/')){e.respondWith(caches.open(DATA).then(async c=>{const hit=await c.match(req);if(hit)return hit;const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r}));return}
   if(u.origin===location.origin){e.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(r=>{put(SHELL,req,r.clone());return r})));return}
   if(u.hostname.endsWith('gstatic.com')||u.hostname.endsWith('googleapis.com')){e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(r=>{put(SHELL,req,r.clone());return r})))}

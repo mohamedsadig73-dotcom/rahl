@@ -70,6 +70,11 @@ async function collect() {
   add('Service Worker', 'يتحكم في الصفحة', !!navigator.serviceWorker?.controller, navigator.serviceWorker?.controller ? 'نعم' : 'لا (يحدث في أول فتح)');
   add('Service Worker', 'تحديث بانتظار التفعيل', !reg?.waiting, reg?.waiting ? 'نعم — أغلق التطبيق وافتحه' : 'لا');
   add('Service Worker', 'ذاكرة الواجهة', shell !== '—', shell.replace(/^.*-shell-/, ''));
+  if (shell !== '—') { // is this open page the version the cache holds? (no = an update arrived; reopen the app)
+    const mine = [...document.scripts].map((s) => s.getAttribute('src') || '').find((s) => s.includes('assets/')) || '';
+    const cached = await (await caches.open(shell)).match(mine.replace(/^\.\//, ''));
+    add('Service Worker', 'الصفحة المفتوحة من الإصدار نفسه', !!cached, cached ? 'نعم' : 'لا — وصل تحديث: أغلق التطبيق وافتحه');
+  }
   add('Service Worker', 'ذاكرات هذه النسخة', true, ks.filter((k) => STAGE === 'staging' ? k.startsWith('rahlstg-') : !k.startsWith('rahlstg-')).join('، ') || '—');
   // network
   add('الاتصال', 'المتصفح متصل', navigator.onLine, navigator.onLine ? 'نعم' : 'لا');

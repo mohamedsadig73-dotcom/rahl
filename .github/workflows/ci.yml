@@ -121,6 +121,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm run build
+      - name: Keep the previous build's assets (a CDN may serve the old index.html for minutes after a deploy)
+        run: |
+          if git fetch --depth=1 origin gh-pages 2>/dev/null; then git archive FETCH_HEAD assets | tar -x -C dist --skip-old-files || true; fi
+          ls dist/assets | wc -l
       - name: Publish dist/ to gh-pages
         run: |
           cd dist
