@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 /** Fails the build if the Quran text, font or search index differ from tools/fingerprints.json. */
 const quranIntegrity = (): Plugin => ({
   name: 'rahl-quran-integrity',
+  apply: 'build',
   buildStart() { execFileSync('node', ['tools/verify-quran.mjs', 'public'], { stdio: 'inherit' }); },
   closeBundle() { execFileSync('node', ['tools/verify-quran.mjs', 'dist'], { stdio: 'inherit' }); },
 });

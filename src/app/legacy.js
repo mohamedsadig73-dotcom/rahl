@@ -1,9 +1,10 @@
 // @ts-nocheck
 // Legacy application code, moved verbatim from index.html (stage S1).
 // Pieces move out into core/* and features/* in later stages.
+import { ar as arDigits, mark as ayahMark, bs as bsearch, createQuran, loadQuranData, integrityFacts, textSha } from '../core/quran';
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const AD='٠١٢٣٤٥٦٧٨٩', ar=n=>String(n).replace(/\d/g,d=>AD[d]);
+const ar=arDigits;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='noor.v1';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -37,19 +38,19 @@ addEventListener('pagehide',()=>{if(saveT)flush()});document.addEventListener('v
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)};
 const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('تم النسخ')}catch(e){toast('تعذّر النسخ في هذا المتصفح')}};
 
-let Q, W2A, nA;
-// ---------- data helpers ----------
-const bs=(arr,x)=>{let lo=0,hi=arr.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(arr[m]<=x)lo=m;else hi=m-1}return lo};
-const aEnd=i=>i+1<nA?Q.a[i+1]:Q.w.length;
-const surOf=i=>{let lo=0,hi=113;while(lo<hi){const m=(lo+hi+1)>>1;if(Q.S[m][4]<=i)lo=m;else hi=m-1}return lo};
-const ref=i=>{const s=surOf(i);return{s,n:i-Q.S[s][4]+1}};
-const aText=i=>Q.w.slice(Q.a[i],aEnd(i)).join(' ');
-const pageOfA=i=>bs(Q.p,Q.a[i])+1;
-const juzOfW=w=>bs(Q.j,w)+1;
-const hizbOfA=i=>bs(Q.h,i)+1;
-const sName=s=>Q.S[s][0];
+let Q, W2A, nA, QX;
+// ---------- data helpers (core/quran) ----------
+const bs=bsearch;
+const aEnd=i=>QX.aEnd(i);
+const surOf=i=>QX.surOf(i);
+const ref=i=>QX.ref(i);
+const aText=i=>QX.aText(i);
+const pageOfA=i=>QX.pageOfA(i);
+const juzOfW=w=>QX.juzOfW(w);
+const hizbOfA=i=>QX.hizbOfA(i);
+const sName=s=>QX.sName(s);
 const refTxt=i=>{const r=ref(i);return 'سورة '+sName(r.s)+' — الآية '+ar(r.n)};
-const mark=n=>'۝'+ar(n);
+const mark=ayahMark;
 
 // ---------- routing ----------
 const views=['home','mushaf','listen','hifz','account','prayer'];
@@ -594,16 +595,12 @@ function renderSync(){const b=$('#syncBox');if(!b)return;
 
 // ---------- boot ----------
 async function load(){
-  const r=await fetch('quran.json');const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#lbar').style.width=(total?got/total*100:Math.min(95,got/16e3))+'%';$('#lpct').textContent=(got/1048576).toFixed(1)+' م.ب'}
-  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
-  Q=JSON.parse(new TextDecoder().decode(buf));nA=Q.a.length;W2A=new Uint16Array(Q.w.length);
-  for(let i=0;i<nA;i++)W2A.fill(i,Q.a[i],aEnd(i));
+  Q=await loadQuranData('quran.json',(got,total)=>{$('#lbar').style.width=(total?got/total*100:Math.min(95,got/16e3))+'%';$('#lpct').textContent=(got/1048576).toFixed(1)+' م.ب'});
+  QX=createQuran(Q);nA=QX.nA;W2A=QX.w2a;
   // integrity checks
-  let pg15=0;for(let p=0;p<604;p++){const s0=Q.p[p],e0=p<603?Q.p[p+1]:Q.w.length;let n=0;for(let k=bs(Q.l,s0);k<Q.l.length&&Q.l[k]<e0;k++)n++;Q.s.forEach((x,si)=>{if(x>=s0&&x<e0)n+=si===0||si===8?1:2});if(n===15||p<2)pg15++}
-  const sumA=Q.S.reduce((n,s)=>n+s[3],0);
-  checks=[['عدد السور',ar(Q.S.length),Q.S.length===114],['عدد الآيات',ar(nA),nA===6236&&sumA===6236],['عدد الصفحات',ar(Q.p.length),Q.p.length===604],['صفحات من ١٥ سطراً',ar(pg15)+' / ٦٠٤',pg15===604],['الأجزاء والأحزاب',ar(Q.j.length)+' / '+ar(Q.h.length),Q.j.length===30&&Q.h.length===60],['مواضع السجود',ar(Q.sj.length),Q.sj.length===15]];
-  try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(Q.w.join('\n')));const hex=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');checks.push(['بصمة النص SHA-256',hex.slice(0,12)+'…',hex===Q.sha])}catch(e){checks.push(['بصمة النص SHA-256','غير متاحة',true])}
+  const f=integrityFacts(Q);
+  checks=[['عدد السور',ar(f.surahs),f.surahs===114],['عدد الآيات',ar(f.ayahs),f.ayahs===6236&&f.ayahSum===6236],['عدد الصفحات',ar(f.pages),f.pages===604],['صفحات من ١٥ سطراً',ar(f.fullPages)+' / ٦٠٤',f.fullPages===604],['الأجزاء والأحزاب',ar(f.juz)+' / '+ar(f.hizb),f.juz===30&&f.hizb===60],['مواضع السجود',ar(f.sajdas),f.sajdas===15]];
+  try{const hex=await textSha(Q);checks.push(['بصمة النص SHA-256',hex.slice(0,12)+'…',hex===Q.sha])}catch(e){checks.push(['بصمة النص SHA-256','غير متاحة',true])}
   if(document.fonts){try{await document.fonts.load('30px Hafs','بِسۡمِ')}catch(e){}}
   applyTheme();route();syncInit();const L=$('#load');L.style.opacity=0;setTimeout(()=>L.remove(),320);
 }
