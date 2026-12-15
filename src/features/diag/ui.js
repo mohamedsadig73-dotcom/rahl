@@ -26,9 +26,16 @@ document.addEventListener('freeze', () => logEv('page:freeze')); document.addEve
 addEventListener('pagehide', (e) => logEv('page:hide', e.persisted ? 'bfcache' : '')); addEventListener('pageshow', (e) => { if (e.persisted) logEv('page:show', 'bfcache'); });
 if (au) {
   au.addEventListener('emptied', () => logEv('emptied'));
-  // heartbeat while playing: shows whether audio really advanced with the screen locked
-  setInterval(() => { if (!au.paused && !au.ended) logEv('beat', `${(au.currentSrc || '').split('/').pop()} t=${au.currentTime.toFixed(1)}${document.hidden ? ' (screen off)' : ''}`); }, 10000);
+  // progress mark driven by the audio itself (no timers): at most one line per 10 s of real time
+  let lastBeat = 0;
+  au.addEventListener('timeupdate', () => { const n = Date.now(); if (n - lastBeat < 10000) return; lastBeat = n; logEv('beat', `${(au.currentSrc || '').split('/').pop()} t=${au.currentTime.toFixed(1)}${document.hidden ? ' (screen off)' : ''}`); });
 }
+// who stops playback: the app's own pause paths are logged with the screen state (screen off = lock-screen / system media command)
+for (const m of ['toggle', 'stop', 'fail']) {
+  const orig = A[m];
+  A[m] = function (...args) { logEv('app:' + m, (au && !au.paused ? 'while playing' : 'while paused') + (document.hidden ? ' (screen off → system/lock-screen command)' : ' (screen on)')); return orig.apply(this, args); };
+}
+if (au) au.addEventListener('pause', () => { if (!au.ended) logEv('pause-origin', 'not from the end of an ayah'); });
 addEventListener('online', () => logEv('net:online')); addEventListener('offline', () => logEv('net:offline'));
 
 // ---------- staging marker ----------
