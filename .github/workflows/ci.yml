@@ -49,7 +49,8 @@ jobs:
           set +e
           python3 tests/e2e.py http://localhost:8765/ 2>&1 | tee e2e.log
           code=${PIPESTATUS[0]}
-          grep -E '^(FAIL|browser:)' e2e.log | sed 's/^/::warning title=e2e ${{ matrix.browser }}::/'
+          grep -E '^(FAIL|browser:|AUDIO-STUCK)' e2e.log | cut -c1-900 | sed 's/^/::warning title=e2e ${{ matrix.browser }}::/'
+          grep -E '^PASS' e2e.log | tail -1 | sed 's/^/::warning title=e2e ${{ matrix.browser }} last pass::/'
           if [ $code -ne 0 ]; then echo "::error title=e2e ${{ matrix.browser }} tail::$(tail -25 e2e.log | cut -c1-220 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"; fi
           exit $code
       - name: Upgrade test (legacy-v1 → this build keeps user data)
@@ -103,7 +104,11 @@ jobs:
       - name: noor.v1 migration (8 data cases)
         run: python3 tests/migration.py http://localhost:8771/ http://localhost:8772/
       - name: Service-worker updates and offline reading
-        run: python3 -u tests/sw_offline.py ../legacy dist ../dist2
+        run: |
+          set +e; python3 -u tests/sw_offline.py ../legacy dist ../dist2 2>&1 | tee sw.log; code=${PIPESTATUS[0]}
+          grep -E '^FAIL' sw.log | cut -c1-600 | sed 's/^/::warning title=sw_offline::/'
+          if [ $code -ne 0 ]; then echo "::error title=sw_offline tail::$(tail -12 sw.log | cut -c1-200 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"; fi
+          exit $code
       - name: Staging isolation (live /rahl/ and /rahl-staging/ on one origin)
         run: |
           npm run build:staging

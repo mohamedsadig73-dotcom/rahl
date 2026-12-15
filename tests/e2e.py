@@ -124,7 +124,12 @@ async def main():
             await pg.evaluate(HOOK)
             await pg.click(f'#pRep [data-v="{rep}"]'); await pg.select_option('#lSur', str(sur)); await pg.wait_for_timeout(100)
             if frm: await pg.fill('#lFrom', str(frm)); await pg.fill('#lTo', str(to)); await pg.dispatch_event('#lTo', 'change')
-            await pg.click('#aPlay'); await pg.wait_for_function(DONE, timeout=30000); return await pg.evaluate('window.__seq')
+            await pg.click('#aPlay')
+            try: await pg.wait_for_function(DONE, timeout=30000)
+            except Exception:
+                st = await pg.evaluate("()=>{const a=document.getElementById('au');return {seq:window.__seq,src:(a.src||'').slice(0,40),t:a.currentTime,rs:a.readyState,ns:a.networkState,paused:a.paused,err:a.error&&a.error.code,buf:[...Array(a.buffered.length).keys()].map(i=>[a.buffered.start(i),a.buffered.end(i)]),toast:document.getElementById('toast').textContent,MS:!!(window.ManagedMediaSource||window.MediaSource),mp3:!!(window.ManagedMediaSource||window.MediaSource)&&(window.ManagedMediaSource||window.MediaSource).isTypeSupported('audio/mpeg')}}")
+                print(f'AUDIO-STUCK sur={sur} {frm}-{to} rep={rep}: {st}', flush=True); raise
+            return await pg.evaluate('window.__seq')
         await boot(pg, 'listen', {'page': 604, 'ayah': 6230})
         seq = await play_range(111)
         check('T13 audio: Al-Ikhlas plays basmala then ayahs 1→4 in order', seq == ['001001.mp3', '112001.mp3', '112002.mp3', '112003.mp3', '112004.mp3'], ','.join(seq))
