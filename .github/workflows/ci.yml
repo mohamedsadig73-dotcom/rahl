@@ -46,7 +46,11 @@ jobs:
         run: |
           python3 tests/serve.py 8765 dist no-cache &
           sleep 1
-          python3 tests/e2e.py http://localhost:8765/
+          set +e
+          python3 tests/e2e.py http://localhost:8765/ 2>&1 | tee e2e.log
+          code=${PIPESTATUS[0]}
+          grep -E '^(FAIL|browser:)' e2e.log | sed 's/^/::warning title=e2e ${{ matrix.browser }}::/'
+          exit $code
       - name: Upgrade test (legacy-v1 → this build keeps user data)
         if: matrix.browser == 'chromium'
         run: |
