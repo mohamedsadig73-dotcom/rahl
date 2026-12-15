@@ -23,6 +23,8 @@ if (au) for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting', 'stall
 }
 addEventListener('rahl:cachemove', (e) => logEv('cachemove', JSON.stringify(e.detail)));
 if (au) au.addEventListener('rahl:mode', (e) => logEv('mode', String(e.detail)));
+if (au) au.addEventListener('rahl:interrupt', (e) => logEv('interrupt', String(e.detail)));
+if (au) au.addEventListener('rahl:resume', (e) => logEv('resume', String(e.detail)));
 if (au) au.addEventListener('rahl:segment', (e) => logEv('ayah', String(e.detail || '').split('/').slice(-2).join('/') + ' [' + audioMode() + ']'));
 document.addEventListener('visibilitychange', () => logEv('screen:' + (document.hidden ? 'hidden' : 'visible')));
 // page lifecycle: tells a frozen page (freeze → resume) from one the system closed and reloaded (app:start)
@@ -88,7 +90,7 @@ async function collect() {
     const cached = await (await caches.open(shell)).match(mine.replace(/^\.\//, ''));
     add('Service Worker', 'الصفحة المفتوحة من الإصدار نفسه', !!cached, cached ? 'نعم' : 'لا — وصل تحديث: أغلق التطبيق وافتحه');
   }
-  add('Service Worker', 'ذاكرات هذه النسخة', true, ks.filter((k) => STAGE === 'staging' ? k.startsWith('rahlstg-') : !k.startsWith('rahlstg-')).join('، ') || '—');
+  add('Service Worker', 'ذاكرات هذه النسخة', true, ks.filter((k) => k.startsWith(STAGE === 'staging' ? 'rahlstg-' : 'rahl-')).join('، ') || '—');
   // network
   add('الاتصال', 'المتصفح متصل', navigator.onLine, navigator.onLine ? 'نعم' : 'لا');
   const t0 = performance.now();

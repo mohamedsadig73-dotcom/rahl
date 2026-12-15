@@ -20,7 +20,8 @@ async function syncNow(manual){if(!sbc||!sbUser||syncing)return;syncing=true;ren
 addEventListener('online',()=>{if(sbUser)syncNow()});
 function syncSoon(){if(!sbUser)return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(),8000)}
 hooks.onChange=syncSoon;
-function renderSync(){const b=$('#syncBox');if(!b)return;
+function renderSync(){const t=$('#aTag');if(t)t.textContent=!SB.url?'بياناتك محفوظة على هذا الجهاز.':sbUser?'بياناتك محفوظة على هذا الجهاز، وتُزامَن تلقائياً مع حسابك وأجهزتك الأخرى.':'بياناتك محفوظة على هذا الجهاز. سجّل الدخول في «المزامنة بين الأجهزة» لتنتقل معك إلى أجهزتك الأخرى.';
+  const b=$('#syncBox');if(!b)return;
   if(!SB.url){b.innerHTML='<p class="tag" style="margin:0;line-height:1.8">تتيح المزامنة حفظ إشاراتك وملاحظاتك وتقدّمك في حساب، فتنتقل معك بين الجوال والحاسوب. <b>جاهزة برمجياً، وتُفعَّل بعد ربط قاعدة البيانات.</b> حتى ذلك الحين استخدم «نسخة احتياطية» أدناه.</p>';return}
   if(!sbUser){b.innerHTML=`<p class="tag" style="margin:0 0 10px;line-height:1.7">أدخل بريدك، يصلك رابط دخول دون كلمة مرور. بعد الدخول تُدمج بيانات هذا الجهاز مع حسابك دون حذف شيء.</p>
     <div class="row"><input type="email" id="sbMail" placeholder="بريدك الإلكتروني" style="flex:1;min-width:200px" autocomplete="email" dir="ltr"><button class="btn pri" id="sbGo">أرسل رابط الدخول</button></div>`;

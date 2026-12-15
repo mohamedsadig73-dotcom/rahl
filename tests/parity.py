@@ -114,6 +114,19 @@ async def main():
         old, e1 = await scenario(b, OLD); new, e2 = await scenario(b, NEW)
         await b.close()
     fo, fn = flat(old), flat(new)
+    # Intended changes since legacy-v1 (deferred improvements, 15 Dec 2026). Applied to the OLD output as exact
+    # text replacements, so any other difference on these screens still fails.
+    INTENDED = {
+        'screen:account': [('بياناتك محفوظة على هذا الجهاز فقط. المزامنة بين الأجهزة في مرحلة لاحقة.',
+                            'بياناتك محفوظة على هذا الجهاز. سجّل الدخول في «المزامنة بين الأجهزة» لتنتقل معك إلى أجهزتك الأخرى.')],
+        'screen:prayer': [('\nN\nE\nS\nW\n', '\nش\nق\nج\nغ\n٣٠\n٦٠\n١٢٠\n١٥٠\n٢١٠\n٢٤٠\n٣٠٠\n٣٣٠\n'),  # redesigned compass dial
+                          ('ثم أدِر جسمك حتى يشير السهم الذهبي إلى الأعلى.', 'ثم استدر حتى تصل الكعبة إلى المؤشر الذهبي في الأعلى.')],
+    }
+    for k, reps in INTENDED.items():
+        if isinstance(fo.get(k), str) and 'مرحلة لاحقة' in fo[k] or k == 'screen:prayer' and isinstance(fo.get(k), str) and '\nN\nE\nS\nW\n' in fo[k]:
+            for a_, b_ in reps:
+                assert a_ in fo[k], f'intended change not found in old {k}: {a_[:40]}'
+                fo[k] = fo[k].replace(a_, b_)
     rows = []
     for k in sorted(set(fo) | set(fn)):
         same = fo.get(k) == fn.get(k)

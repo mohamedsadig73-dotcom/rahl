@@ -7,6 +7,7 @@ import { go } from '../../app/router';
 import { surOf } from '../../app/context';
 import { streamSupported, createStream } from './stream';
 import { predict } from './plan';
+import { classifyPause, shouldResume, expired } from './resume';
 // ---------- AUDIO ----------
 const RECITERS=[['Alafasy_128kbps','مشاري راشد العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد (مرتل)'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي (مرتل)'],['MaherAlMuaiqly128kbps','ماهر المعيقلي'],['Abdurrahmaan_As-Sudais_192kbps','عبد الرحمن السديس'],['Saood_ash-Shuraym_128kbps','سعود الشريم'],['Ghamadi_40kbps','سعد الغامدي']];
 const AU='https://everyayah.com/data/';
@@ -15,9 +16,9 @@ const pad=n=>String(n).padStart(3,'0');
 const aUrl=(i,rec=ap.rec)=>{const r=ref(i);return `${AU}${rec}/${pad(r.s+1)}${pad(r.n)}.mp3`};
 const BASM_URL=rec=>`${AU}${rec}/001001.mp3`;
 const au=$('#au'), au2=$('#au2');
-const A={repOv:0,retried:false,skips:0,cur:-1,from:0,to:0,playing:false,repLeft:0,rngLeft:0,inBas:false,sleepAt:0,sleepEnd:false,failed:false,
+const A={repOv:0,retried:false,skips:0,cur:-1,from:0,to:0,playing:false,repLeft:0,rngLeft:0,inBas:false,sleepAt:0,sleepEnd:false,failed:false,intr:null,
   playFrom(i,to){const s=ref(i).s;this.from=i;this.to=to??(Q.S[s][4]+Q.S[s][3]-1);this.rngLeft=ap.rng-1;this.start(i)},
-  start(i){this.cur=i;this.repLeft=(this.repOv||ap.rep)-1;const r=ref(i);
+  start(i){this.intr=null;stopProbe();this.cur=i;this.repLeft=(this.repOv||ap.rep)-1;const r=ref(i);
     const needBas=ap.bas&&r.n===1&&r.s!==0&&r.s!==8;this.inBas=needBas;this.load(needBas?BASM_URL(ap.rec):aUrl(i));this.ui();hl()},
   load(src){this.curSrc=src;au.playbackRate=ap.spd;const blocked=e=>{if(e&&e.name==='NotAllowedError'){this.playing=false;this.ui();toast('اضغط تشغيل للمتابعة')}};
     if(useStream){this.playing=true;STREAM.play(src).catch(blocked);return} // S9: continuous stream
@@ -31,16 +32,22 @@ const A={repOv:0,retried:false,skips:0,cur:-1,from:0,to:0,playing:false,repLeft:
     if(this.rngLeft!==0){this.rngLeft--;this.start(this.from);return}
     if(ap.cont&&this.cur+1<nA){const s=ref(this.cur+1).s;this.from=this.cur+1;this.to=Q.S[s][4]+Q.S[s][3]-1;this.start(this.cur+1);return}
     this.playing=false;this.repOv=0;st.ayah=this.cur;this.cur=-1;this.ui();hl();toast('اكتملت التلاوة')},
-  toggle(){if(this.cur<0){this.playFrom(st.ayah);return}if(au.paused){au.play().catch(()=>this.fail());this.playing=true}else{au.pause();this.playing=false}this.ui()},
+  toggle(){this.intr=null;stopProbe();if(this.cur<0){this.playFrom(st.ayah);return}if(au.paused){au.play().catch(()=>this.fail());this.playing=true}else{au.pause();this.playing=false}this.ui()},
   step(d){if(this.cur<0)return;const n=Math.min(nA-1,Math.max(0,this.cur+d));if(n>this.to||n<this.from){const s=ref(n).s;this.from=Q.S[s][4];this.to=Q.S[s][4]+Q.S[s][3]-1}this.start(n)},
-  stop(){au.pause();au.removeAttribute('src');if(STREAM)STREAM.reset();this.playing=false;this.cur=-1;this.repOv=0;this.sleepAt=0;this.sleepEnd=false;this.ui();hl()},
+  stop(){this.intr=null;stopProbe();au.pause();au.removeAttribute('src');if(STREAM)STREAM.reset();this.playing=false;this.cur=-1;this.repOv=0;this.sleepAt=0;this.sleepEnd=false;this.ui();hl()},
   onErr(){if(this.cur<0)return;
     if(!this.retried&&navigator.onLine){this.retried=true;const src=this.curSrc;setTimeout(()=>{if(this.cur>=0&&this.curSrc===src)this.load(src)},900);return}
     this.retried=false;this.skips++;if(this.skips>=3||!navigator.onLine){this.skips=0;this.fail();return}
     toast('تعذّر تحميل هذه الآية — تم تخطيها');this.inBas=false;this.repLeft=0;this.ended()},
   fail(){this.playing=false;this.failed=true;au.pause();this.ui();
+    if(this.cur>=0){this.intr={kind:'network',at:Date.now()};startProbe()} // resume by itself when the connection returns
     const msg=/claude/.test(location.hostname)?'التلاوة لا تعمل داخل معاينة Claude لأنها تمنع تحميل الصوت من الإنترنت؛ افتح التطبيق من رابطه على GitHub Pages.':!navigator.onLine?'لا يوجد اتصال بالإنترنت. للاستماع دون اتصال حمّل السورة مسبقاً من «الاستماع دون اتصال».':'تعذّر الوصول إلى خادم التلاوات (EveryAyah). حاول بعد قليل أو اختر قارئاً آخر.';
     $('#lNotice').hidden=false;$('#lNotice').textContent=msg;toast('تعذّر تشغيل الصوت')},
+  // resume after an interruption the listener did not make (see resume.ts)
+  resume(how){const i=this.intr;this.intr=null;stopProbe();if(!i||this.cur<0)return;
+    if(i.kind==='network'){this.failed=false;$('#lNotice').hidden=true;this.start(this.cur);toast('عاد الاتصال — استُؤنفت التلاوة')}
+    else{const p=au.play();this.playing=true;this.ui();toast('استُؤنفت التلاوة');if(p)p.catch(e=>{this.playing=false;this.ui();if(e&&e.name==='NotAllowedError')toast('اضغط تشغيل للمتابعة')})}
+    au.dispatchEvent(new CustomEvent('rahl:resume',{detail:i.kind+' ← '+how}))},
   ui(){const on=this.cur>=0, i=on?this.cur:st.ayah, r=ref(i);
     const ic=this.playing?'<rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/>':'<path d="M8 5v14l11-7Z"/>';
     $('#aPlayIc').innerHTML=ic;$('#mPPic').innerHTML=ic;$('#aPlay').setAttribute('aria-label',this.playing?'إيقاف مؤقت':'تشغيل');
@@ -73,7 +80,21 @@ const audioMode=()=>useStream?'stream':'file';
 au.addEventListener('ended',()=>{if(!(STREAM&&STREAM.active()))A.ended()});
 au.addEventListener('error',()=>{if(au.getAttribute('src'))A.onErr()});
 au.addEventListener('playing',()=>{if(!(STREAM&&STREAM.active()))au.dispatchEvent(new CustomEvent('rahl:segment',{detail:A.curSrc}));A.retried=false;A.skips=0;$('#lNotice').hidden=true;if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing'});
-au.addEventListener('pause',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused'});
+au.addEventListener('pause',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused';
+  const at=Date.now();setTimeout(()=>{ // settle: a pause followed by the next ayah's play is a track change, not an interruption
+    const i=classifyPause({appPlaying:A.playing,cur:A.cur,paused:au.paused,ended:au.ended,now:at,lastDeviceChange:lastDev});if(!i)return;
+    A.playing=false;A.intr=i;A.ui();au.dispatchEvent(new CustomEvent('rahl:interrupt',{detail:i.kind}));
+    if(i.kind==='route')toast('توقفت التلاوة بعد تغيّر السماعة — اضغط تشغيل للمتابعة')},700)});
+// ---------- auto-resume after an interruption ----------
+let lastDev=0,probeT=0;
+try{navigator.mediaDevices&&navigator.mediaDevices.addEventListener('devicechange',()=>{lastDev=Date.now();
+  if(A.intr&&A.intr.kind==='system'&&Math.abs(lastDev-A.intr.at)<=2000){A.intr={kind:'route',at:A.intr.at};au.dispatchEvent(new CustomEvent('rahl:interrupt',{detail:'route'}))}})}catch(e){}
+function tryResume(tr){const i=A.intr;if(!i)return;const now=Date.now();if(expired(i,now)){A.intr=null;stopProbe();return}if(A.cur>=0&&shouldResume(i,tr,now))A.resume(tr)}
+function stopProbe(){if(probeT){clearInterval(probeT);probeT=0}}
+function startProbe(){stopProbe();probeT=setInterval(()=>{if(!A.intr||A.intr.kind!=='network'){stopProbe();return}if(expired(A.intr,Date.now())){A.intr=null;stopProbe();return}
+  if(navigator.onLine&&A.cur>=0)fetch(aUrl(A.cur),{method:'HEAD',mode:'cors',cache:'no-store'}).then(r=>{if(r.ok)tryResume('probe')}).catch(()=>{})},20000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tryResume('visible')});
+addEventListener('online',()=>tryResume('online'));
 au.addEventListener('timeupdate',()=>{$('#lProg').style.width=((STREAM&&STREAM.active())?STREAM.progress()*100:(au.duration?au.currentTime/au.duration*100:0))+'%';
   if(A.sleepAt&&Date.now()>=A.sleepAt){A.stop();toast('انتهى مؤقت النوم')}
   if(A.sleepAt){const m=Math.max(0,Math.ceil((A.sleepAt-Date.now())/60000));$('#slpLeft').textContent='يتوقف بعد '+ar(m)+' دقيقة'}});

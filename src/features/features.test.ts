@@ -5,7 +5,7 @@ import { createQuran, type Quran } from '../core/quran';
 import { addDays, dayDiff, ymd } from '../core/date';
 import { khStat, khRead, gcalUrl, icsText, type Khatmah } from './khatmah';
 import { hpSeq, hpPortion, srsSync, srsRate, pageAyahsOf, type HifzPlan } from './hifz';
-import { prTimes, nextPrayer, ymdIn, qibla, headingOf, qiblaTurn, defaultPrayer, CITIES, METHODS, TZM, type Adhan } from './prayer';
+import { prTimes, nextPrayer, ymdIn, qibla, headingOf, qiblaTurn, smoothHeading, unwrap, screenHeading, norm360, defaultPrayer, CITIES, METHODS, TZM, type Adhan } from './prayer';
 import { groupRange, tafsirHtml, tafsirUrl, TAF } from './tafsir';
 import { dailyIdx, streak, pagesWord, DAILY } from './mushaf';
 
@@ -194,4 +194,17 @@ describe('reading (home screen)', () => {
   it('Arabic page count words', () => {
     expect([1, 2, 3, 10, 11, 20].map((n) => pagesWord(n, ar))).toEqual(['صفحة', 'صفحتان', '٣ صفحات', '١٠ صفحات', '١١ صفحة', '٢٠ صفحة']);
   });
+});
+
+describe('compass display', () => {
+  it('heading from alpha 0 is north (0, not 360)', () => { expect(headingOf({ absolute: true, alpha: 0 })).toBe(0); });
+  it('smoothing on the circle: 350° and 10° average to north, not south', () => {
+    const h = smoothHeading(350, 10, 0.5); expect(Math.min(h, 360 - h)).toBeLessThan(0.001);
+    expect(smoothHeading(null, 370)).toBe(10);
+    expect(smoothHeading(100, 120, 0.25)).toBeGreaterThan(100); expect(smoothHeading(100, 120, 0.25)).toBeLessThan(110);
+  });
+  it('unwrap turns the short way across north', () => {
+    expect(unwrap(359, 1)).toBe(361); expect(unwrap(361, 359)).toBe(359); expect(unwrap(720, 10)).toBe(730); expect(unwrap(10, 190)).toBe(-170);
+  });
+  it('screen rotation is added to the heading', () => { expect(screenHeading(350, 90)).toBe(80); expect(norm360(-30)).toBe(330); });
 });

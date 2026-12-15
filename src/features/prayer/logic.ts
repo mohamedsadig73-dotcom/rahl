@@ -49,8 +49,33 @@ export const qibla = (adhan: Adhan, lat: number, lng: number): number => adhan.Q
 /** Compass heading (degrees from true/magnetic north, clockwise) from a deviceorientation event, or null. */
 export function headingOf(e: { webkitCompassHeading?: number | null; absolute?: boolean; alpha?: number | null }): number | null {
   if (e.webkitCompassHeading != null) return e.webkitCompassHeading;
-  if (e.absolute && e.alpha != null) return 360 - e.alpha;
+  if (e.absolute && e.alpha != null) return (360 - e.alpha) % 360;
   return null;
 }
 /** Signed turn (−180..180) from heading hd to the qibla bearing; positive = turn right. */
 export const qiblaTurn = (qib: number, hd: number): number => ((qib - hd) % 360 + 540) % 360 - 180;
+
+/** Normalises any angle to [0, 360). */
+export const norm360 = (a: number): number => ((a % 360) + 360) % 360;
+
+/**
+ * Compass display helpers. Sensors are noisy and jump between 359° and 0°:
+ *  - smoothHeading: exponential smoothing on the unit circle (never averages 350° and 10° into 180°);
+ *  - unwrap: keeps a continuous rotation so the dial turns the short way across north
+ *    (a CSS transition from 359° to 1° would otherwise spin almost a full turn);
+ *  - screenHeading: corrects for the screen being rotated (landscape).
+ */
+export function smoothHeading(prev: number | null, next: number, k = 0.25): number {
+  if (prev == null) return norm360(next);
+  const r = Math.PI / 180;
+  const x = (1 - k) * Math.cos(prev * r) + k * Math.cos(next * r);
+  const y = (1 - k) * Math.sin(prev * r) + k * Math.sin(next * r);
+  return norm360(Math.atan2(y, x) / r);
+}
+export const unwrap = (prevCum: number, next: number): number => prevCum + (((next - prevCum) % 360) + 540) % 360 - 180;
+export const screenHeading = (hd: number, screenAngle = 0): number => norm360(hd + screenAngle);
+
+/** Within this many degrees the listener faces the qibla. */
+export const QIBLA_TOLERANCE = 5;
+/** iOS reports compass accuracy in degrees; above this the reading is unreliable (calibrate). */
+export const POOR_ACCURACY = 25;
