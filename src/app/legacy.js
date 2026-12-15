@@ -1,40 +1,24 @@
 // @ts-nocheck
 // Legacy application code, moved verbatim from index.html (stage S1).
 // Pieces move out into core/* and features/* in later stages.
+import { openStore, sanitize as sanitizeState } from '../core/store';
 import { ar as arDigits, mark as ayahMark, bs as bsearch, createQuran, loadQuranData, integrityFacts, textSha } from '../core/quran';
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ar=arDigits;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='noor.v1';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let st={page:1,ayah:0,mode:'page',bm:[],fav:[],notes:{},mem:[],log:{},goal:5,recent:[],theme:'auto',rtheme:'',fs:27,hHide:true,hSur:1};
-const SCHEMA_V=2;
-const isInt=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
-function sanitize(o){const out={};if(!o||typeof o!=='object')return out;
-  const ints=(a,lo,hi)=>Array.isArray(a)?[...new Set(a.filter(x=>isInt(x,lo,hi)))]:[];
-  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:null;
-  if(isInt(o.page,1,604))out.page=o.page;if(isInt(o.ayah,0,6235))out.ayah=o.ayah;
-  if(o.mode==='page'||o.mode==='flow')out.mode=o.mode;
-  for(const k of ['bm','fav','mem'])if(k in o)out[k]=ints(o[k],0,6235);
-  if('recent' in o)out.recent=ints(o.recent,0,113).slice(0,6);
-  if(obj(o.notes)){out.notes={};for(const [k,v] of Object.entries(o.notes))if(isInt(+k,0,6235)&&typeof v==='string')out.notes[+k]=v.slice(0,5000)}
-  if(obj(o.log)){out.log={};for(const [d,v] of Object.entries(o.log))if(/^\d{4}-\d{2}-\d{2}$/.test(d))out.log[d]=ints(v,1,604)}
-  if(isInt(o.goal,1,60))out.goal=o.goal;if(isInt(o.fs,14,60))out.fs=o.fs;if(isInt(o.tfs,12,40))out.tfs=o.tfs;if(isInt(o.hSur,0,113))out.hSur=o.hSur;
-  if(['auto','light','dark'].includes(o.theme))out.theme=o.theme;if(['','sepia','night'].includes(o.rtheme))out.rtheme=o.rtheme;
-  if(typeof o.hHide==='boolean')out.hHide=o.hHide;
-  for(const k of ['audio','pr','srs','ct'])if(obj(o[k]))out[k]=o[k];
-  for(const k of ['kh','hp'])if(k in o)out[k]=obj(o[k]);
-  if(Number.isFinite(o._t))out._t=o._t;if(Number.isFinite(o._synced))out._synced=o._synced;
-  return out}
-try{Object.assign(st,sanitize(JSON.parse(localStorage.getItem(KEY)||'{}')))}catch(e){}
-st.v=SCHEMA_V;delete st.qib;st.ct=st.ct||{};
+// ---------- state (core/store: noor.v1 with backup and corrupt-data protection) ----------
+const LS=(()=>{try{return localStorage}catch(e){return {getItem:()=>null,setItem:()=>{throw new Error('storage unavailable')}}}})();
+const STORE=openStore({storage:LS,onSaveError:()=>toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً'),onChange:()=>{if(typeof syncSoon==='function')syncSoon()}});
+const st=STORE.state;
+if(STORE.report.status==='corrupt')console.warn('noor.v1 was unreadable; kept as',STORE.report.corruptKey);
+const sanitize=sanitizeState;
 // change stamps: the last add/remove time of each bookmark, favourite, memorized ayah and note (lets sync propagate deletions)
-const stamp=(kind,id,on)=>{st.ct[kind+':'+id]=[Date.now(),on?1:0]};
-let saveT,saveWarned=false;
-function flush(){clearTimeout(saveT);saveT=null;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){if(!saveWarned){saveWarned=true;toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً')}}}
-const save=()=>{st._t=Date.now();clearTimeout(saveT);saveT=setTimeout(flush,250);if(typeof syncSoon==='function')syncSoon()};
-addEventListener('pagehide',()=>{if(saveT)flush()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)flush()});
+const stamp=(kind,id,on)=>STORE.stamp(kind,id,on);
+const flush=()=>STORE.flush();
+const save=()=>STORE.save();
+addEventListener('pagehide',()=>{if(STORE.pending)flush()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&STORE.pending)flush()});
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)};
 const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('تم النسخ')}catch(e){toast('تعذّر النسخ في هذا المتصفح')}};
 
