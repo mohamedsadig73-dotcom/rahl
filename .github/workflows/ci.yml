@@ -116,7 +116,8 @@ jobs:
 
   deploy:
     needs: [test, review]
-    if: github.event_name == 'push'
+    # production: GitHub Pages serves gh-pages since 2026-12-15, so only main may deploy (merges need approval)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
