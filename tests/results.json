@@ -77,7 +77,7 @@
  {
   "test": "T16 audio: a permanently missing file is retried, then skipped; playback continues",
   "pass": true,
-  "evidence": "001001.mp3,114001.mp3,114003.mp3 failures=[4]"
+  "evidence": "001001.mp3,114001.mp3,114003.mp3 failures=[3]"
  },
  {
   "test": "T14 audio: reciter switch changes the file path (Husary, 109:x)",

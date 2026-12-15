@@ -4,6 +4,9 @@ import { ENV } from '../../app/env';
 import { $, $$, Q, W2A, aText, ar, esc, mark, nA, pageOfA, ref, refTxt, sName, save, st, toast } from '../../app/context';
 import { renderFlow, renderPage } from '../mushaf/ui';
 import { go } from '../../app/router';
+import { surOf } from '../../app/context';
+import { streamSupported, createStream } from './stream';
+import { predict } from './plan';
 // ---------- AUDIO ----------
 const RECITERS=[['Alafasy_128kbps','مشاري راشد العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد (مرتل)'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي (مرتل)'],['MaherAlMuaiqly128kbps','ماهر المعيقلي'],['Abdurrahmaan_As-Sudais_192kbps','عبد الرحمن السديس'],['Saood_ash-Shuraym_128kbps','سعود الشريم'],['Ghamadi_40kbps','سعد الغامدي']];
 const AU='https://everyayah.com/data/';
@@ -16,7 +19,9 @@ const A={repOv:0,retried:false,skips:0,cur:-1,from:0,to:0,playing:false,repLeft:
   playFrom(i,to){const s=ref(i).s;this.from=i;this.to=to??(Q.S[s][4]+Q.S[s][3]-1);this.rngLeft=ap.rng-1;this.start(i)},
   start(i){this.cur=i;this.repLeft=(this.repOv||ap.rep)-1;const r=ref(i);
     const needBas=ap.bas&&r.n===1&&r.s!==0&&r.s!==8;this.inBas=needBas;this.load(needBas?BASM_URL(ap.rec):aUrl(i));this.ui();hl()},
-  load(src){au.src=src;au.playbackRate=ap.spd;const p=au.play();this.playing=true;if(p)p.catch(e=>{if(e.name==='NotAllowedError'){this.playing=false;this.ui();toast('اضغط تشغيل للمتابعة')}});this.preload()},
+  load(src){this.curSrc=src;au.playbackRate=ap.spd;const blocked=e=>{if(e&&e.name==='NotAllowedError'){this.playing=false;this.ui();toast('اضغط تشغيل للمتابعة')}};
+    if(useStream){this.playing=true;STREAM.play(src).catch(blocked);return} // S9: continuous stream
+    au.src=src;au.playbackRate=ap.spd;const p=au.play();this.playing=true;if(p)p.catch(blocked);this.preload()},
   preload(){const n=this.nextIdx();if(n>=0)au2.src=aUrl(n)},
   nextIdx(){if(this.cur<this.to)return this.cur+1;if(this.rngLeft!==0)return this.from;if(ap.cont&&this.cur+1<nA)return this.cur+1;return -1},
   ended(){if(this.inBas){this.inBas=false;this.load(aUrl(this.cur));this.ui();hl();return}
@@ -28,9 +33,9 @@ const A={repOv:0,retried:false,skips:0,cur:-1,from:0,to:0,playing:false,repLeft:
     this.playing=false;this.repOv=0;st.ayah=this.cur;this.cur=-1;this.ui();hl();toast('اكتملت التلاوة')},
   toggle(){if(this.cur<0){this.playFrom(st.ayah);return}if(au.paused){au.play().catch(()=>this.fail());this.playing=true}else{au.pause();this.playing=false}this.ui()},
   step(d){if(this.cur<0)return;const n=Math.min(nA-1,Math.max(0,this.cur+d));if(n>this.to||n<this.from){const s=ref(n).s;this.from=Q.S[s][4];this.to=Q.S[s][4]+Q.S[s][3]-1}this.start(n)},
-  stop(){au.pause();au.removeAttribute('src');this.playing=false;this.cur=-1;this.repOv=0;this.sleepAt=0;this.sleepEnd=false;this.ui();hl()},
+  stop(){au.pause();au.removeAttribute('src');if(STREAM)STREAM.reset();this.playing=false;this.cur=-1;this.repOv=0;this.sleepAt=0;this.sleepEnd=false;this.ui();hl()},
   onErr(){if(this.cur<0)return;
-    if(!this.retried&&navigator.onLine){this.retried=true;const src=au.src;setTimeout(()=>{if(this.cur>=0&&au.src===src)this.load(src)},900);return}
+    if(!this.retried&&navigator.onLine){this.retried=true;const src=this.curSrc;setTimeout(()=>{if(this.cur>=0&&this.curSrc===src)this.load(src)},900);return}
     this.retried=false;this.skips++;if(this.skips>=3||!navigator.onLine){this.skips=0;this.fail();return}
     toast('تعذّر تحميل هذه الآية — تم تخطيها');this.inBas=false;this.repLeft=0;this.ended()},
   fail(){this.playing=false;this.failed=true;au.pause();this.ui();
@@ -53,11 +58,23 @@ function hl(){$$('#stage .w.play').forEach(e=>e.classList.remove('play'));if(A.c
   if(onM&&ap.fol&&st.mode==='flow'&&ref(A.cur).s!==ref(st.ayah).s){st.ayah=A.cur;renderFlow();return}
   const els=$$(`#stage .w[data-a="${A.cur}"]`);els.forEach(e=>e.classList.add('play'));
   if(onM&&ap.fol&&els[0]){const r=els[0].getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-160)els[0].scrollIntoView({block:'center',behavior:'smooth'})}}
-au.addEventListener('ended',()=>A.ended());
+// ---------- S9: continuous stream transport ----------
+const STREAM=streamSupported()?createStream(au,{
+  ahead:k=>A.cur<0?[]:predict({cur:A.cur,from:A.from,to:A.to,repLeft:A.repLeft,rngLeft:A.rngLeft,inBas:A.inBas,sleepEnd:A.sleepEnd},
+    {rep:A.repOv||ap.rep,bas:ap.bas,cont:ap.cont,nA,S:Q.S,surOf,ayahUrl:i=>aUrl(i),basmalaUrl:BASM_URL(ap.rec)},k),
+  boundary:()=>{A.ended();if(A.cur<0||!A.playing){au.pause();if(A.cur<0){STREAM.reset();au.removeAttribute('src')}}}, // recitation finished: close the stream
+  started:src=>{A.retried=false;A.skips=0;$('#lNotice').hidden=true;au.dispatchEvent(new CustomEvent('rahl:segment',{detail:src}))},
+  error:src=>{if(A.cur>=0&&A.curSrc===src)A.onErr()},
+  unusable:()=>{useStream=false;STREAM.reset();au.removeAttribute('src');if(A.cur>=0&&A.curSrc)A.load(A.curSrc)},
+}):null;
+let useStream=!!STREAM;
+const replan=()=>{if(STREAM&&useStream&&A.cur>=0)STREAM.replan()};
+const audioMode=()=>useStream?'stream':'file';
+au.addEventListener('ended',()=>{if(!(STREAM&&STREAM.active()))A.ended()});
 au.addEventListener('error',()=>{if(au.getAttribute('src'))A.onErr()});
-au.addEventListener('playing',()=>{A.retried=false;A.skips=0;$('#lNotice').hidden=true;if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing'});
+au.addEventListener('playing',()=>{if(!(STREAM&&STREAM.active()))au.dispatchEvent(new CustomEvent('rahl:segment',{detail:A.curSrc}));A.retried=false;A.skips=0;$('#lNotice').hidden=true;if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing'});
 au.addEventListener('pause',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused'});
-au.addEventListener('timeupdate',()=>{$('#lProg').style.width=(au.duration?au.currentTime/au.duration*100:0)+'%';
+au.addEventListener('timeupdate',()=>{$('#lProg').style.width=((STREAM&&STREAM.active())?STREAM.progress()*100:(au.duration?au.currentTime/au.duration*100:0))+'%';
   if(A.sleepAt&&Date.now()>=A.sleepAt){A.stop();toast('انتهى مؤقت النوم')}
   if(A.sleepAt){const m=Math.max(0,Math.ceil((A.sleepAt-Date.now())/60000));$('#slpLeft').textContent='يتوقف بعد '+ar(m)+' دقيقة'}});
 if('mediaSession' in navigator){const ms=navigator.mediaSession;try{ms.setActionHandler('play',()=>{if(A.cur<0||au.paused)A.toggle()});ms.setActionHandler('pause',()=>{if(!au.paused)A.toggle()});ms.setActionHandler('stop',()=>A.stop());ms.setActionHandler('nexttrack',()=>A.step(1));ms.setActionHandler('previoustrack',()=>A.step(-1))}catch(e){}}
@@ -66,7 +83,7 @@ $('#aNext').onclick=()=>A.step(1);$('#aPrev').onclick=()=>A.step(-1);$('#mNx').o
 $('#mStop').onclick=()=>A.stop();$('#mT').onclick=()=>go('listen');
 $('#mPlay').onclick=()=>{const first=W2A[Q.p[st.page-1]];A.playFrom(st.mode==='page'?Math.max(first,st.ayah):st.ayah)};
 const pills=(id,vals,key,lab,after)=>{const el=$(id);const draw=()=>{el.innerHTML=vals.map(v=>`<button data-v="${v}" class="${ap[key]===v?'on':''}">${lab(v)}</button>`).join('')};draw();
-  el.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;ap[key]=+b.dataset.v;save();draw();after&&after()}};
+  el.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;ap[key]=+b.dataset.v;save();draw();after&&after();replan()}};
 const inf=v=>v===-1?'∞':ar(v);
 let listenInit=false;
 function renderListen(){
@@ -78,8 +95,8 @@ function renderListen(){
     pills('#pSpd',[0.75,1,1.25,1.5],'spd',v=>ar(v)+'×',()=>{au.playbackRate=ap.spd});
     const slp=$('#pSlp'),opts=[[0,'إيقاف'],[15,'١٥ د'],[30,'٣٠ د'],[60,'٦٠ د'],[-1,'نهاية السورة']];
     const drawS=()=>{const cur=A.sleepEnd?-1:A.sleepAt?Math.round((A.sleepAt-A.sleepT)/60000):0;slp.innerHTML=opts.map(o=>`<button data-v="${o[0]}" class="${cur===o[0]?'on':''}">${o[1]}</button>`).join('');$('#slpLeft').textContent=A.sleepEnd?'يتوقف عند نهاية المقطع':''};drawS();
-    slp.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=+b.dataset.v;A.sleepEnd=v===-1;A.sleepT=Date.now();A.sleepAt=v>0?Date.now()+v*60000:0;drawS();if(v>0)$('#slpLeft').textContent='يتوقف بعد '+ar(v)+' دقيقة'};
-    const tg=(id,key)=>{const b=$(id);const d=()=>b.classList.toggle('on',ap[key]);d();b.onclick=()=>{ap[key]=!ap[key];save();d()}};
+    slp.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=+b.dataset.v;A.sleepEnd=v===-1;A.sleepT=Date.now();A.sleepAt=v>0?Date.now()+v*60000:0;drawS();replan();if(v>0)$('#slpLeft').textContent='يتوقف بعد '+ar(v)+' دقيقة'};
+    const tg=(id,key)=>{const b=$(id);const d=()=>b.classList.toggle('on',ap[key]);d();b.onclick=()=>{ap[key]=!ap[key];save();d();replan()}};
     tg('#oBas','bas');tg('#oFol','fol');tg('#oCont','cont');
     $('#lSur').onchange=e=>{const s=+e.target.value;$('#lFrom').value=1;$('#lTo').value=Q.S[s][3];setRange()};
     $('#lFrom').onchange=setRange;$('#lTo').onchange=setRange;
@@ -94,7 +111,7 @@ function renderListen(){
 function setRange(){const s=+$('#lSur').value,n=Q.S[s][3];let f=Math.min(n,Math.max(1,+$('#lFrom').value||1)),t=Math.min(n,Math.max(f,+$('#lTo').value||n));
   $('#lFrom').value=f;$('#lTo').value=t;const base=Q.S[s][4];
   if(A.cur>=0){A.from=base+f-1;A.to=base+t-1;A.rngLeft=ap.rng-1;if(A.cur<A.from||A.cur>A.to){if(A.playing)A.start(A.from);else{A.cur=-1;st.ayah=A.from;save();A.ui()}}}else{st.ayah=base+f-1;A.from=base+f-1;A.to=base+t-1;save();A.ui()}
-  dlStatus()}
+  replan();dlStatus()}
 // play from the listen tab honours the chosen range
 $('#aPlay').onclick=()=>{if(A.cur<0){const s=+$('#lSur').value,base=Q.S[s][4];A.playFrom(base+(+$('#lFrom').value||1)-1,base+(+$('#lTo').value||Q.S[s][3])-1)}else A.toggle()};
 // offline download via Cache API (served by sw.js on the hosted version)
@@ -112,4 +129,4 @@ async function download(){const s=+$('#lSur').value,n=Q.S[s][3],base=Q.S[s][4];
     $('#dlProg').style.width=((ok+fail)/urls.length*100)+'%';$('#dlTxt').textContent=ar(ok)+' / '+ar(urls.length)}
   $('#dlBtn').disabled=false;toast(full?'امتلأت مساحة التخزين المتاحة للمتصفح — حُمّل جزء من السورة فقط':fail?'تعذّر تحميل '+ar(fail)+' ملفاً — تحقق من الاتصال':'حُمّلت السورة للاستماع دون اتصال');dlStatus()}
 
-export { RECITERS, AU, ap, pad, aUrl, BASM_URL, au, au2, A, hl, pills, inf, listenInit, renderListen, setRange, ACACHE, dlStatus, download };
+export { audioMode, RECITERS, AU, ap, pad, aUrl, BASM_URL, au, au2, A, hl, pills, inf, listenInit, renderListen, setRange, ACACHE, dlStatus, download };

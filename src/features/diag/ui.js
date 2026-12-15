@@ -4,7 +4,7 @@
 import { ENV, BUILD, STAGE } from '../../app/env';
 import { $, esc, ar, st, Q, nA, toast, copy } from '../../app/context';
 import { checks } from '../account/ui';
-import { A } from '../audio/ui';
+import { A, audioMode } from '../audio/ui';
 import { sbc, sbUser } from '../account/sync-ui';
 
 const FKEY = ENV.storageKey + '.field', LKEY = ENV.storageKey + '.audiolog';
@@ -16,9 +16,12 @@ const LOG = jget(LKEY, []);
 const t = () => new Date().toTimeString().slice(0, 8);
 const logEv = (ev, extra = '') => { LOG.push(`${t()} ${ev}${extra ? ' ' + extra : ''}`); if (LOG.length > 80) LOG.splice(0, LOG.length - 80); jset(LKEY, LOG); };
 const au = $('#au');
+// in stream mode the element plays a blob: URL; name the ayah the player is on instead
+const srcName = () => ((au && au.currentSrc && !au.currentSrc.startsWith('blob:') ? au.currentSrc : A.curSrc) || '').split('/').slice(-2).join('/');
 if (au) for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting', 'stalled', 'error', 'abort']) {
-  au.addEventListener(ev, () => logEv(ev, (au.currentSrc || '').split('/').slice(-2).join('/') + (ev === 'error' && au.error ? ' code=' + au.error.code : '')));
+  au.addEventListener(ev, () => logEv(ev, srcName() + (ev === 'error' && au.error ? ' code=' + au.error.code : '')));
 }
+if (au) au.addEventListener('rahl:segment', (e) => logEv('ayah', String(e.detail || '').split('/').slice(-2).join('/') + ' [' + audioMode() + ']'));
 document.addEventListener('visibilitychange', () => logEv('screen:' + (document.hidden ? 'hidden' : 'visible')));
 // page lifecycle: tells a frozen page (freeze → resume) from one the system closed and reloaded (app:start)
 logEv('app:start', (performance.getEntriesByType('navigation')[0]?.type || '') + (document.wasDiscarded ? ' (discarded)' : ''));
@@ -28,7 +31,7 @@ if (au) {
   au.addEventListener('emptied', () => logEv('emptied'));
   // progress mark driven by the audio itself (no timers): at most one line per 10 s of real time
   let lastBeat = 0;
-  au.addEventListener('timeupdate', () => { const n = Date.now(); if (n - lastBeat < 10000) return; lastBeat = n; logEv('beat', `${(au.currentSrc || '').split('/').pop()} t=${au.currentTime.toFixed(1)}${document.hidden ? ' (screen off)' : ''}`); });
+  au.addEventListener('timeupdate', () => { const n = Date.now(); if (n - lastBeat < 10000) return; lastBeat = n; logEv('beat', `${srcName().split('/').pop()} t=${au.currentTime.toFixed(1)}${document.hidden ? ' (screen off)' : ''}`); });
 }
 // who stops playback: the app's own pause paths are logged with the screen state (screen off = lock-screen / system media command)
 for (const m of ['toggle', 'stop', 'fail']) {
@@ -122,7 +125,8 @@ async function collect() {
   if (au) {
     const NS = ['فارغ', 'خامل', 'يحمّل', 'لا مصدر'], RS = ['لا بيانات', 'بيانات وصفية', 'الإطار الحالي', 'الإطار التالي', 'جاهز'];
     add('مشغّل الصوت', 'الحالة', !au.error, `${au.paused ? 'متوقف' : 'يعمل'} · ${RS[au.readyState]} · ${NS[au.networkState]}${au.error ? ' · خطأ ' + au.error.code : ''}`);
-    add('مشغّل الصوت', 'الملف الحالي', true, (au.currentSrc || '—').split('/').slice(-2).join('/'));
+    add('مشغّل الصوت', 'طريقة التشغيل', true, audioMode() === 'stream' ? 'تدفّق متصل (Media Source)' : 'ملف لكل آية');
+    add('مشغّل الصوت', 'الملف الحالي', true, srcName() || '—');
     add('مشغّل الصوت', 'القارئ والإعدادات', true, `${st.audio?.rec} · تكرار ${st.audio?.rep} · سرعة ${st.audio?.spd}`);
     add('مشغّل الصوت', 'عناصر التحكم من شاشة القفل', 'mediaSession' in navigator, 'mediaSession' in navigator ? `مدعومة (${navigator.mediaSession.playbackState})` : 'غير مدعومة');
     add('مشغّل الصوت', 'الآية الجارية', true, A.cur >= 0 ? ar(A.cur) : '—');

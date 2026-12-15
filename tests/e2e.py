@@ -117,7 +117,8 @@ async def main():
             if u.endswith('/114002.mp3'): fails[u] = fails.get(u, 0) + 1; await route.fulfill(status=404, body='nope'); return
             await route.fulfill(status=200, body=TONE, headers={'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*'})
         await ctx.route('https://everyayah.com/**', audio_route)
-        HOOK = "()=>{window.__seq=[];const a=document.getElementById('au');if(!a.__h){a.__h=1;a.addEventListener('playing',()=>window.__seq.push(a.src.split('/').pop()))}document.getElementById('toast').textContent=''}"
+        # each ayah that starts playing: the player's 'rahl:segment' event (stream and per-file modes)
+        HOOK = "()=>{window.__seq=[];const a=document.getElementById('au');if(!a.__h){a.__h=1;a.addEventListener('rahl:segment',e=>window.__seq.push(String(e.detail).split('/').pop()))}document.getElementById('toast').textContent=''}"
         DONE = "()=>document.getElementById('toast').textContent.includes('اكتملت التلاوة')"
         async def play_range(sur, frm=None, to=None, rep='1'):
             await pg.evaluate(HOOK)

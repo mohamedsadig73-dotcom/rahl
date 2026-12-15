@@ -72,7 +72,8 @@ async def scenario(b, base):
     # 5. recitation: request order for a surah, a range with repeat, another reciter
     ctx, pg = await page_for(b, base, {'page': 604, 'ayah': 6230})
     await pg.evaluate("location.hash='listen'"); await pg.wait_for_timeout(300)
-    HOOK = "()=>{window.__seq=[];const a=document.getElementById('au');if(!a.__h){a.__h=1;a.addEventListener('playing',()=>window.__seq.push(a.src.split('/').slice(-2).join('/')))}}"
+    # old version: one 'playing' per ayah file; new version: the player's 'rahl:segment' event (also in stream mode)
+    HOOK = "()=>{window.__seq=[];window.__seg=[];const a=document.getElementById('au');if(!a.__h){a.__h=1;a.addEventListener('playing',()=>window.__seq.push(a.src.split('/').slice(-2).join('/')));a.addEventListener('rahl:segment',e=>window.__seg.push(String(e.detail).split('/').slice(-2).join('/')))}}"
     DONE = "()=>document.getElementById('toast').textContent.includes('اكتملت التلاوة')"
     aud = {}
     for name, sur, frm, to, rep, rec in [('ikhlas', '111', None, None, '1', None), ('falaq-rep2', '112', 1, 2, '2', None), ('kawthar-husary', '107', None, None, '1', 'Husary_128kbps')]:
@@ -81,7 +82,7 @@ async def scenario(b, base):
         await pg.click(f'#pRep [data-v="{rep}"]'); await pg.select_option('#lSur', sur); await pg.wait_for_timeout(100)
         if frm: await pg.fill('#lFrom', str(frm)); await pg.fill('#lTo', str(to)); await pg.dispatch_event('#lTo', 'change')
         await pg.click('#aPlay'); await pg.wait_for_function(DONE, timeout=30000)
-        aud[name] = await pg.evaluate('window.__seq')
+        aud[name] = await pg.evaluate('window.__seg.length?window.__seg:window.__seq')
     out['audio'] = aud
     out['audio:state'] = {k: v for k, v in (await stored(pg)).items() if k == 'audio'}
     await ctx.close()
