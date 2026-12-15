@@ -3,6 +3,7 @@
 import { $, $$, Q, ar, esc, save, st, toast } from '../../app/context';
 import { CITIES, METHODS, PN, TZM, defaultPrayer, headingOf, nextPrayer as nextPrayerL, prTimes as prTimesL, qibla as qiblaL, qiblaTurn, ymdIn, smoothHeading, unwrap, screenHeading, QIBLA_TOLERANCE, POOR_ACCURACY } from './';
 import { go } from '../../app/router';
+import { STAGE } from '../../app/env';
 // ---------- PRAYER TIMES & QIBLA ----------
 // CITIES, METHODS, TZM: features/prayer
 st.pr=Object.assign(defaultPrayer(),st.pr||{});
@@ -49,7 +50,8 @@ function drawTicks(){if(ticksDone)return;const g=$('#qTicks');if(!g)return;ticks
   g.innerHTML=h}
 let hdS=null,rot=0,aligned=false,gotReading=false,frame=0,lastE=null,poor=false;
 const ARW={r:'<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',l:'<svg viewBox="0 0 24 24"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>',ok:'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'};
-function onOrient(e){let hd=headingOf(e);if(hd==null)return;
+let rawHd=null,scrA=0,src='';
+function onOrient(e){let hd=headingOf(e);if(hd==null)return;rawHd=hd;src=e.webkitCompassHeading!=null?'iOS':e.type;scrA=(screen.orientation&&screen.orientation.angle)||0;
   if(e.webkitCompassHeading==null)hd=screenHeading(hd,(screen.orientation&&screen.orientation.angle)||0); // Android: correct for a rotated screen
   hdS=smoothHeading(hdS,hd,0.22);gotReading=true;lastE=e;if(!frame)frame=requestAnimationFrame(paint)}
 function paint(){frame=0;if(hdS==null)return;rot=unwrap(rot,-hdS);$('#rose').style.transform=`rotate(${rot.toFixed(2)}deg)`;
@@ -57,6 +59,7 @@ function paint(){frame=0;if(hdS==null)return;rot=unwrap(rot,-hdS);$('#rose').sty
   if(ok!==aligned){aligned=ok;$('#dial').classList.toggle('aligned',ok);t.classList.toggle('ok',ok);if(ok&&navigator.vibrate)try{navigator.vibrate(35)}catch(_){}}
   t.innerHTML=ok?ARW.ok+'<span>أنت باتجاه القبلة</span>':(diff>0?ARW.r:ARW.l)+`<span>${diff>0?'استدر يميناً':'استدر يساراً'} ${ar(Math.round(Math.abs(diff)))}°</span>`;
   $('#qTxt').textContent='اتجاهك الآن '+ar(Math.round(hdS))+'° — اجعل الجوال مسطحاً بعيداً عن المعادن.';
+  if(STAGE==='staging'){const d=$('#qDbg');if(d){d.hidden=false;d.textContent=`فحص: الحسّاس ${Math.round(rawHd)}° · المعروض ${Math.round(hdS)}° · زاوية الشاشة ${scrA}° · المصدر ${src} · القبلة ${qibDeg.toFixed(1)}°`}}
   const acc=lastE&&lastE.webkitCompassAccuracy;const bad=acc!=null&&(acc<0||acc>POOR_ACCURACY);if(bad!==poor){poor=bad;$('#qCal').hidden=!bad}}
 function compassStart(){addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);addEventListener('compassneedscalibration',onCal);
   compassOn=true;const b=$('#qCompass');b.textContent='إيقاف البوصلة';b.setAttribute('aria-pressed','true');
