@@ -35,7 +35,7 @@ async def boot(pg, hash='home', state=None):
     await pg.goto(BASE + '#' + hash)
     if state is not None:
         await pg.wait_for_timeout(400)  # let the app's own pending save (250 ms debounce) land first
-        await pg.evaluate("s=>localStorage.setItem('noor.v1',JSON.stringify(s))", state); await pg.reload()
+        await pg.evaluate("s=>localStorage.setItem('rahl.v1',JSON.stringify(s))", state); await pg.reload()
     await pg.wait_for_function("!document.getElementById('load')", timeout=20000)
 
 async def main():
@@ -86,7 +86,7 @@ async def main():
         await pg.click('[data-x="note"]'); await pg.fill('#noteTxt', '<img src=x onerror="window.__xss=1">تدبر'); await pg.click('#noteSave')
         await pg.keyboard.press('Escape'); await pg.reload(); await pg.wait_for_function("!document.getElementById('load')")
         await pg.goto(BASE + '#account'); await pg.wait_for_timeout(500)
-        st = await pg.evaluate("JSON.parse(localStorage.getItem('noor.v1'))")
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('rahl.v1'))")
         notes_html = await pg.inner_html('#aNotes'); xss = await pg.evaluate('window.__xss||0')
         check('T07 bookmark + note persist across reload', 13 in st["bm"] and "13" in st["notes"], f"bm={st['bm']}")
         check('T08 note HTML is escaped (no script execution)', xss == 0 and '&lt;img' in notes_html, f'xss={xss}')
@@ -96,7 +96,7 @@ async def main():
         await pg.click('#bkShow')
         await pg.fill('#bkTxt', json.dumps({'rahl': 1, 'page': 9999, 'bm': [5, -1, 'x', 99999], 'notes': {'7': 'ok', 'bad': 1}, 'hSur': 'evil', 'theme': '<script>'}))
         await pg.click('#bkDo'); await pg.wait_for_timeout(300)
-        st2 = await pg.evaluate("JSON.parse(localStorage.getItem('noor.v1'))")
+        st2 = await pg.evaluate("JSON.parse(localStorage.getItem('rahl.v1'))")
         check('T10 backup restore rejects invalid values (page, bm, hSur, theme)', st2['page'] != 9999 and st2['bm'] == [5] and st2.get('hSur') != 'evil' and st2.get('theme') != '<script>', f"page={st2['page']} bm={st2['bm']}")
         check('T11 backup restore keeps valid values (note 7)', st2['notes'].get('7') == 'ok')
 
@@ -162,7 +162,7 @@ async def main():
         await boot(pg, 'home', {'page': 1})
         await pg.click('#khBtn'); await pg.click('#khD [data-d="30"]'); await pg.click('#khStart'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
         t1 = await pg.inner_text('#khBox')
-        await boot(pg, 'mushaf', {**(await pg.evaluate("JSON.parse(localStorage.getItem('noor.v1'))")), 'page': 1, 'mode': 'page'})
+        await boot(pg, 'mushaf', {**(await pg.evaluate("JSON.parse(localStorage.getItem('rahl.v1'))")), 'page': 1, 'mode': 'page'})
         await pg.wait_for_timeout(4400); await pg.click('#pNext'); await pg.wait_for_timeout(4400)
         await pg.goto(BASE + '#home'); await pg.wait_for_timeout(400)
         t2 = await pg.inner_text('#khBox')
@@ -174,7 +174,7 @@ async def main():
         await pg.click('#hpGo'); await pg.wait_for_timeout(300)
         p1 = await pg.inner_text('#hPlan')
         await pg.click('#hpDone'); await pg.wait_for_timeout(300)
-        st3 = await pg.evaluate("JSON.parse(localStorage.getItem('noor.v1'))")
+        st3 = await pg.evaluate("JSON.parse(localStorage.getItem('rahl.v1'))")
         check('T22 hifz plan: first portion is An-Nas 1-5 (back direction, 5 ayahs)', 'الآيات ١–٥' in p1 and '٦٠٤' in p1, p1[:40].replace('\n', ' '))
         check('T23 hifz plan: completing marks 5 ayahs memorized', sorted(st3['mem']) == list(range(6230, 6235)), str(sorted(st3['mem'])))
 

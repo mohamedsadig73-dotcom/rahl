@@ -29,10 +29,10 @@ async def run(b, base, raw):
     await pg.reload(); await pg.wait_for_function("!document.getElementById('load')", timeout=30000)
     await pg.click('#gPlus'); await pg.click('#gMinus'); await pg.evaluate("dispatchEvent(new Event('pagehide'))"); await pg.wait_for_timeout(50)
     ls = await pg.evaluate("Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))")
-    mirror_ok = ('rahl.v1' not in ls) or ls['rahl.v1'] == ls.get('noor.v1')  # new build: both keys identical
+    mirror_ok = ('rahl.v1' not in ls) or not any(k == 'noor.v1' or k.startswith('noor.v1.') for k in ls)  # new build: former keys removed
     await ctx.close()
-    st = json.loads(ls.pop('noor.v1')); st.pop('_t', None)
-    if not mirror_ok: errs = errs + ['rahl.v1 != noor.v1']
+    st = json.loads(ls.pop('rahl.v1') if 'rahl.v1' in ls else ls.pop('noor.v1')); st.pop('_t', None)
+    if not mirror_ok: errs = errs + ['noor.* keys left after the move']
     return st, ls, errs
 def dups(st):
     bad = [k for k in ('bm', 'fav', 'mem', 'recent') if len(st.get(k, [])) != len(set(st.get(k, [])))]

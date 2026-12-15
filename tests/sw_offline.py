@@ -30,11 +30,11 @@ async def update_case(p, label, A, B, port, cc='no-cache'):
     await ctx.route('https://fonts.g*/**', lambda r: r.abort())
     pg = ctx.pages[0]; errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(U); await boot(pg); await pg.reload(); await boot(pg); await controlled(pg)
-    await pg.evaluate("""async()=>{const s=JSON.parse(localStorage.getItem('noor.v1')||'{}');s.page=77;s.bm=[1234,5];s.notes={'5':'ن'};localStorage.setItem('noor.v1',JSON.stringify(s));
-      await (await caches.open('noor-audio-v1')).put('https://everyayah.com/data/Alafasy_128kbps/001001.mp3',new Response('X'));
-      await (await caches.open('noor-data-v1')).put(location.origin+'/t/ik/1.json',new Response('{}'))}""")
+    await pg.evaluate("""async()=>{const n=localStorage.getItem('rahl.v1')!==null;const K=n?'rahl.v1':'noor.v1';const s=JSON.parse(localStorage.getItem(K)||'{}');s.page=77;s.bm=[1234,5];s.notes={'5':'ن'};s._t=Date.now();localStorage.setItem(K,JSON.stringify(s));
+      await (await caches.open(n?'rahl-audio-v1':'noor-audio-v1')).put('https://everyayah.com/data/Alafasy_128kbps/001001.mp3',new Response('X'));
+      await (await caches.open(n?'rahl-data-v1':'noor-data-v1')).put(location.origin+'/t/ik/1.json',new Response('{}'))}""")
     await pg.reload(); await boot(pg)
-    before = json.loads(await pg.evaluate("localStorage.getItem('noor.v1')"))
+    before = json.loads(await pg.evaluate("localStorage.getItem('rahl.v1')||localStorage.getItem('noor.v1')"))
     place(B, d)                                           # deploy B
     # open the app the way a user does (a normal navigation, not a reload, which would bypass the HTTP cache)
     for _ in range(3): await pg.goto('about:blank'); await pg.goto(U); await boot(pg); await pg.wait_for_timeout(1200)
@@ -42,9 +42,9 @@ async def update_case(p, label, A, B, port, cc='no-cache'):
     info = await pg.evaluate("""async()=>{const ks=await caches.keys();const sh=ks.filter(k=>k.startsWith('rahl-shell-')||k.startsWith('noor-shell'));
       const files={};for(const k of sh){files[k]=(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname.replace(/^\\//,'')||'./')}
       return {ks,files,scripts:[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean),
-        audio:!!(await (await caches.open('noor-audio-v1')).match('https://everyayah.com/data/Alafasy_128kbps/001001.mp3')),
-        tafsir:!!(await (await caches.open('noor-data-v1')).match(location.origin+'/t/ik/1.json')),
-        state:localStorage.getItem('noor.v1'),swv:(await navigator.serviceWorker.getRegistration()).active.scriptURL}}""")
+        audio:await (async()=>{for(const c of ['rahl-audio-v1','noor-audio-v1'])if(await caches.has(c)&&await (await caches.open(c)).match('https://everyayah.com/data/Alafasy_128kbps/001001.mp3'))return true;return false})(),
+        tafsir:await (async()=>{for(const c of ['rahl-data-v1','noor-data-v1'])if(await caches.has(c)&&await (await caches.open(c)).match(location.origin+'/t/ik/1.json'))return true;return false})(),
+        state:localStorage.getItem('rahl.v1')||localStorage.getItem('noor.v1'),swv:(await navigator.serviceWorker.getRegistration()).active.scriptURL}}""")
     shells = list(info['files'])
     report(f'{label}: exactly one shell cache, named for the new version', shells == [f'rahl-shell-{ver}'], shells)
     cached = set(info['files'].get(f'rahl-shell-{ver}', []))
@@ -114,14 +114,14 @@ async def offline_reading(p, label, A, port):
     await ctx.route('https://fonts.g*/**', lambda r: r.abort())
     pg = ctx.pages[0]; errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(U); await boot(pg); await pg.reload(); await boot(pg); await controlled(pg)
-    await pg.evaluate("localStorage.setItem('noor.v1',JSON.stringify({page:50,ayah:Number(318)}))"); await pg.reload(); await boot(pg)
+    await pg.evaluate("localStorage.setItem(localStorage.getItem('rahl.v1')!==null?'rahl.v1':'noor.v1',JSON.stringify({page:50,ayah:Number(318),_t:Date.now()}))"); await pg.reload(); await boot(pg)
     out = {}
     await pg.evaluate("location.hash='mushaf'"); await pg.wait_for_timeout(400)
     await ctx.set_offline(True)                                            # connection drops while reading
     for _ in range(3): await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(150)
     out['meta after 3 pages offline'] = await pg.inner_text('#mMeta')
     await pg.click('#mBm'); await pg.wait_for_timeout(300)
-    out['bookmark saved offline'] = json.loads(await pg.evaluate("localStorage.getItem('noor.v1')")).get('bm')
+    out['bookmark saved offline'] = json.loads(await pg.evaluate("localStorage.getItem('rahl.v1')||localStorage.getItem('noor.v1')")).get('bm')
     await pg.evaluate("document.getElementById('toast').textContent=''"); await pg.click('#mPlay'); await pg.wait_for_timeout(4000)
     out['recitation offline message'] = await pg.inner_text('#toast')
     await pg.evaluate("location.hash='home'"); await pg.wait_for_timeout(300); await pg.click('#tafsirQk'); await pg.wait_for_timeout(1500)

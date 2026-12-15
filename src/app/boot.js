@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { ENV } from './env';
+import { moveCaches } from '../core/cachemove';
 // Moved from src/app/legacy.js (stage S6). Imports and exports generated from scope analysis.
 import { integrityFacts, loadQuranData, textSha } from '../core/quran';
 import { $, Q, ar, setQuran } from './context';
@@ -18,5 +20,7 @@ async function load(){
 }
 window.addEventListener('hashchange',route);
 if(!import.meta.env.DEV&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+// former name (نور): move downloaded recitations and cached tafsir to the rahl-* caches, after the app is up
+if(ENV.legacyCaches&&ENV.legacyCaches.length)setTimeout(()=>moveCaches(ENV.legacyCaches).then(r=>{if(r.length)window.dispatchEvent(new CustomEvent('rahl:cachemove',{detail:r}))}).catch(()=>{}),1500);
 load().catch(e=>{$('#load').querySelector('div').innerHTML='<b>رَحْل</b><p>تعذّر تحميل نص المصحف. أعد فتح الصفحة.</p>';console.error(e)});
 export { load };

@@ -9,9 +9,10 @@ export const STAGE: Stage = import.meta.env.VITE_STAGE === 'staging' ? 'staging'
 const PROD = {
   label: 'رَحْل',
   storageKey: 'rahl.v1',
-  /** the app's former name; kept in sync during the transition so a rollback to legacy-v1 sees current data */
+  /** the app's former name (نور): data and caches move from these on first open, then they are removed */
   legacyKey: 'noor.v1' as string | undefined,
-  audioCache: 'noor-audio-v1',
+  legacyCaches: [['noor-audio-v1', 'rahl-audio-v1'], ['noor-data-v1', 'rahl-data-v1']] as [string, string][],
+  audioCache: 'rahl-audio-v1',
   appUrl: 'https://mohamedsadig73-dotcom.github.io/rahl/',
   supabase: {
     url: 'https://frwkdyqjkjorvytszmjf.supabase.co',
@@ -22,6 +23,7 @@ const STAGING: typeof PROD = {
   label: 'رَحْل — تجريبي',
   storageKey: 'rahlstg.v1',
   legacyKey: undefined,
+  legacyCaches: [],
   audioCache: 'rahlstg-audio-v1',
   appUrl: 'https://mohamedsadig73-dotcom.github.io/rahl-staging/',
   supabase: { // separate project «rahl-staging»: test data only. Public anon key; access enforced by RLS.

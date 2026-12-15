@@ -21,6 +21,7 @@ const srcName = () => ((au && au.currentSrc && !au.currentSrc.startsWith('blob:'
 if (au) for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting', 'stalled', 'error', 'abort']) {
   au.addEventListener(ev, () => logEv(ev, srcName() + (ev === 'error' && au.error ? ' code=' + au.error.code : '')));
 }
+addEventListener('rahl:cachemove', (e) => logEv('cachemove', JSON.stringify(e.detail)));
 if (au) au.addEventListener('rahl:mode', (e) => logEv('mode', String(e.detail)));
 if (au) au.addEventListener('rahl:segment', (e) => logEv('ayah', String(e.detail || '').split('/').slice(-2).join('/') + ' [' + audioMode() + ']'));
 document.addEventListener('visibilitychange', () => logEv('screen:' + (document.hidden ? 'hidden' : 'visible')));
@@ -107,7 +108,7 @@ async function collect() {
   let est = null; try { est = await navigator.storage?.estimate?.(); } catch (e) { /* ignore */ }
   let pers = null; try { pers = await navigator.storage?.persisted?.(); } catch (e) { /* ignore */ }
   add('التخزين', 'مفتاح البيانات', !!raw, `${ENV.storageKey} · ${(raw.length / 1024).toFixed(1)} ك.ب`);
-  if (ENV.legacyKey) { const lg = localStorage.getItem(ENV.legacyKey); add('التخزين', 'المفتاح القديم ' + ENV.legacyKey + ' (للتراجع)', lg === raw, lg === null ? 'غير موجود' : lg === raw ? 'مطابق — نسخة انتقالية' : 'مختلف — سيُعتمد عند الفتح التالي'); }
+  if (ENV.legacyKey) { const left = Object.keys(localStorage).filter((k) => k === ENV.legacyKey || k.startsWith(ENV.legacyKey + '.')); const lc = ks.filter((k) => ENV.legacyCaches.some(([f]) => f === k)); add('التخزين', 'بقايا الاسم القديم (نور)', !left.length && !lc.length, left.length || lc.length ? 'ما زالت: ' + [...left, ...lc].join('، ') + ' (تُنقل عند الفتح التالي)' : 'لا شيء — نُقل كل شيء إلى rahl'); }
   add('التخزين', 'المحتوى', true, `صفحة ${ar(st.page)} · علامات ${ar(st.bm.length)} · ملاحظات ${ar(Object.keys(st.notes).length)} · محفوظ ${ar(st.mem.length)} آية`);
   add('التخزين', 'نسخة احتياطية / بيانات تالفة', !keys.some((k) => k.includes('.corrupt.')), `${keys.includes(ENV.storageKey + '.backup') ? 'احتياطية موجودة' : 'لا احتياطية'} · ${keys.some((k) => k.includes('.corrupt.')) ? 'يوجد بيانات تالفة محفوظة جانباً' : 'لا بيانات تالفة'}`);
   add('التخزين', 'مساحة المتصفح', true, est ? `${(est.usage / 1048576).toFixed(1)} م.ب من ${(est.quota / 1048576).toFixed(0)} م.ب` : 'غير معروفة');

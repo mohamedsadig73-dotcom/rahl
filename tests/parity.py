@@ -27,7 +27,7 @@ async def page_for(b, base, state):
 
 async def stored(pg):
     await pg.evaluate("dispatchEvent(new Event('pagehide'))"); await pg.wait_for_timeout(50)
-    s = json.loads(await pg.evaluate("localStorage.getItem('noor.v1')") or 'null')
+    s = json.loads(await pg.evaluate("localStorage.getItem((localStorage.getItem('rahl.v1')!==null?'rahl.v1':'noor.v1'))") or 'null')
     if s: s.pop('_t', None)
     return s
 
@@ -60,7 +60,7 @@ async def scenario(b, base):
     taf = {}
     for a in [0, 7, 261, 2000, 6235]:
         await pg.evaluate(f"s=>{{}}"); await pg.evaluate("location.hash='home'"); await pg.wait_for_timeout(200)
-        await pg.evaluate(f"""()=>{{const s=JSON.parse(localStorage.getItem('noor.v1'));s.ayah={a};localStorage.setItem('noor.v1',JSON.stringify(s))}}""")
+        await pg.evaluate(f"""()=>{{const K=localStorage.getItem('rahl.v1')!==null?'rahl.v1':'noor.v1';const s=JSON.parse(localStorage.getItem(K));s.ayah={a};localStorage.setItem(K,JSON.stringify(s))}}""")
         await pg.reload(); await pg.wait_for_function("!document.getElementById('load')")
         for k in ['ik', 'sa', 'mu']:
             await pg.click('#tafsirQk'); await pg.wait_for_timeout(200)

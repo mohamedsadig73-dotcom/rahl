@@ -1,15 +1,15 @@
 import { BACKUP_KEY, CORRUPT_KEY_PREFIX, SCHEMA_V, STORAGE_KEY, defaults, sanitize, type AppState } from './state';
 
-export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void }
+export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem?(k: string): void; keys?(): string[] }
 
 export interface StoreOptions {
   storage: StorageLike;
   /** storage key (default noor.v1); backup = key + '.backup', unreadable data = key + '.corrupt.<time>' */
   key?: string;
   /**
-   * previous key (noor.v1, from the app's earlier name). Read on open; while set, every save also writes it first, so a
-   * rollback to a version that only knows this key sees current data. If it differs from `key`, another version wrote it
-   * last: it is adopted, and the replaced copy of `key` is kept under key + '.previous'.
+   * former key (noor.v1, from the app's earlier name). On open its data moves to `key` and, once written there, the
+   * former key is removed; its other entries (former + '.x') move to key + '.x' ('.backup' → '.backup-1.0').
+   * If both keys hold data, the newer by save time (_t) is used and the other is kept in key + '.previous'.
    */
   legacyKey?: string;
   /** called once when a write fails (quota, private mode) */
@@ -29,8 +29,10 @@ export interface OpenReport {
   backedUp: boolean;
   /** key holding unreadable data, when status is 'corrupt' */
   corruptKey?: string;
-  /** the data was taken from the legacy key (first run after the rename, or after a rollback) */
+  /** the data was taken from the former key */
   migratedFrom?: string;
+  /** the former key and its entries were removed */
+  legacyRemoved?: boolean;
 }
 
 export interface Store {
@@ -61,13 +63,20 @@ export function openStore(opt: StoreOptions): Store {
   const report: OpenReport = { status: 'empty', backedUp: false };
 
   let raw: string | null = null;
-  let adopted = false;
+  let adopted = false, hadLegacy = false;
+  const tOf = (txt: string | null) => { try { const v = JSON.parse(txt ?? 'null'); return v && typeof v._t === 'number' ? v._t : 0; } catch { return 0; } };
   try {
     raw = storage.getItem(KEY);
     const legacy = opt.legacyKey ? storage.getItem(opt.legacyKey) : null;
-    if (legacy !== null && legacy !== raw) {
-      if (raw !== null) { try { storage.setItem(KEY + '.previous', JSON.stringify({ at: now(), raw })); } catch { /* quota: keep going */ } }
-      raw = legacy; adopted = true; report.migratedFrom = opt.legacyKey;
+    if (legacy !== null) {
+      hadLegacy = true;
+      if (raw === null) { raw = legacy; adopted = true; }
+      else if (legacy !== raw) {
+        const keepAside = tOf(legacy) > tOf(raw) ? raw : legacy;
+        if (keepAside === raw) { raw = legacy; adopted = true; }
+        try { storage.setItem(KEY + '.previous', JSON.stringify({ at: now(), raw: keepAside })); } catch { /* quota: keep going */ }
+      }
+      if (adopted) report.migratedFrom = opt.legacyKey;
     }
   } catch { /* storage unavailable: run in memory */ }
 
@@ -100,11 +109,28 @@ export function openStore(opt: StoreOptions): Store {
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
-    try { const txt = JSON.stringify(st); if (opt.legacyKey) storage.setItem(opt.legacyKey, txt); storage.setItem(KEY, txt); }
+    try { storage.setItem(KEY, JSON.stringify(st)); }
     catch { if (!warned) { warned = true; opt.onSaveError?.(); } }
   };
-  // data taken from the legacy key: write it under the new key now, not on the first change
-  if (adopted && report.status === 'ok') flush();
+  // former key: write the data under the new key now, then remove the former key and move its other entries
+  if (hadLegacy && opt.legacyKey) {
+    let written = report.status === 'corrupt' ? !!report.corruptKey : false;
+    if (report.status === 'ok') { try { storage.setItem(KEY, JSON.stringify(st)); written = true; } catch { /* quota: keep the former key */ } }
+    if (written && storage.removeItem) {
+      try {
+        const L = opt.legacyKey;
+        for (const k of storage.keys ? storage.keys() : []) {
+          if (!k.startsWith(L + '.')) continue;
+          const suffix = k.slice(L.length), to = KEY + (suffix === '.backup' ? '.backup-1.0' : suffix);
+          const v = storage.getItem(k);
+          if (v !== null && storage.getItem(to) === null) storage.setItem(to, v);
+          storage.removeItem(k);
+        }
+        storage.removeItem(L);
+        report.legacyRemoved = true;
+      } catch { /* leave the rest for the next open */ }
+    }
+  }
   return {
     state: st, report, flush,
     get pending() { return timer !== null; },

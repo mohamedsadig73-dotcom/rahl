@@ -18,14 +18,15 @@ async def main():
     # swap served files to the new build
     shutil.rmtree(SERVED); shutil.copytree(NEW,SERVED,copy_function=shutil.copy)
     await pg.reload(); await pg.wait_for_timeout(3000); await pg.reload(); await pg.wait_for_timeout(2500)
-    after=await pg.evaluate("localStorage.getItem('noor.v1')")
+    after=await pg.evaluate("localStorage.getItem('rahl.v1')")
+    noor_left=await pg.evaluate("caches.keys().then(ks=>Object.keys(localStorage).filter(k=>k.startsWith('noor')).concat(ks.filter(k=>k.startsWith('noor'))))")
+    print('noor leftovers (keys/caches):',noor_left or 'none')
     bk=await pg.evaluate("localStorage.getItem('rahl.v1.backup')")
-    rahl=await pg.evaluate("localStorage.getItem('rahl.v1')")
-    print('rahl.v1 equals noor.v1 (transition mirror):',rahl==after)
+
     backup_ok=bool(bk) and json.loads(json.loads(bk)['raw'])==json.loads(before[0])
     print('backup of pre-upgrade data:',backup_ok)
     keys=await pg.evaluate("caches.keys()")
-    audio=await pg.evaluate("caches.open('noor-audio-v1').then(c=>c.match('https://everyayah.com/data/Alafasy_128kbps/001001.mp3')).then(r=>!!r)")
+    audio=await pg.evaluate("caches.open('rahl-audio-v1').then(c=>c.match('https://everyayah.com/data/Alafasy_128kbps/001001.mp3')).then(r=>!!r)")
     swv=await pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>fetch(r.active.scriptURL,{cache:'no-store'})).then(r=>r.text()).then(t=>t.match(/VERSION=.([^'\"]+)/)[1])")
     newcode=await pg.evaluate("!!document.querySelector('script[type=module]')")
     s0=json.loads(before[0]); s1=json.loads(after)
@@ -35,7 +36,7 @@ async def main():
     print('downloaded audio kept:',audio)
     lost=[k for k in s0 if k!='_t' and s1.get(k)!=s0[k]]  # every stored value kept; new keys may only add defaults
     print('stored values lost or changed:',lost or 'none','| keys added:',sorted(set(s1)-set(s0)))
-    ok=backup_ok and rahl==after and newcode and audio and s0.get('page')==s1.get('page')==77 and s1.get('bm')==s0.get('bm') and not lost and not any(k.startswith('rahl-shell-2026') for k in keys)
+    ok=backup_ok and not noor_left and newcode and audio and s0.get('page')==s1.get('page')==77 and s1.get('bm')==s0.get('bm') and not lost and not any(k.startswith('rahl-shell-2026') for k in keys)
     print('UPGRADE', 'PASS' if ok else 'FAIL')
     await ctx.close()
     sys.exit(0 if ok else 1)

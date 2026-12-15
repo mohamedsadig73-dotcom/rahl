@@ -12,6 +12,9 @@ const CORE=['__CORE__']; // replaced at build time with every built file except 
 // browser retry on a later launch, instead of activating a cache whose page cannot load.
 const refsOf=html=>[...html.matchAll(/(?:src|href)="(?:\.\/)?(assets\/[^"]+)"/g)].map(m=>m[1]);
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
+  // check the page first, so a stale page never lands in a cache, even briefly
+  for(const k of ['index.html','./']){const r=await fetch(new Request(k,{cache:'reload'}));const miss=r.ok?refsOf(await r.text()).filter(a=>!CORE.includes(a)):['(missing '+k+')'];
+    if(miss.length)throw new Error('stale '+k+': '+miss.join(','))}
   const c=await caches.open(SHELL);
   await c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})));
   for(const k of ['index.html','./']){const r=await c.match(k);const miss=r?refsOf(await r.text()).filter(a=>!CORE.includes(a)):['(missing '+k+')'];

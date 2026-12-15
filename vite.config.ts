@@ -33,7 +33,7 @@ const serviceWorker = (): Plugin => ({
     const version = `${process.env.npm_package_version ?? '0'}-${hash.digest('hex').slice(0, 10)}`;
     const tpl = readFileSync('public/sw.js', 'utf8');
     if (!tpl.includes('__VERSION__') || !tpl.includes('__CORE__') || !tpl.includes('__NAMES__')) throw new Error('public/sw.js template markers missing');
-    const names = stage === 'staging' ? ['rahlstg-shell-', 'rahlstg-data-v1', 'rahlstg-audio-v1'] : ['rahl-shell-', 'noor-data-v1', 'noor-audio-v1'];
+    const names = stage === 'staging' ? ['rahlstg-shell-', 'rahlstg-data-v1', 'rahlstg-audio-v1'] : ['rahl-shell-', 'rahl-data-v1', 'rahl-audio-v1'];
     const out = tpl.replace("'__VERSION__'", JSON.stringify(version)).replace("['__CORE__']", JSON.stringify(core)).replace("['__NAMES__']", JSON.stringify(names));
     if (/__(VERSION|CORE|NAMES)__/.test(out)) throw new Error('sw.js: unfilled template marker');
     writeFileSync(join(dist, 'sw.js'), out);
