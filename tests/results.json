@@ -1,0 +1,142 @@
+[
+ {
+  "test": "T01 boot: all in-app integrity checks pass (114/6236/604/15 lines/juz/sajda/SHA-256)",
+  "pass": true,
+  "evidence": "7/7"
+ },
+ {
+  "test": "T02 mushaf: page layout line counts (15; 8 on pages 1-2) for 11 sample pages",
+  "pass": true,
+  "evidence": "[]"
+ },
+ {
+  "test": "T03 mushaf: no line overflows its width (page 604, 400px)",
+  "pass": true,
+  "evidence": "max overflow 0px"
+ },
+ {
+  "test": "T04 navigation: next button and arrow key",
+  "pass": true,
+  "evidence": "11,10"
+ },
+ {
+  "test": "T05 search: \"2:255\" opens page 42",
+  "pass": true,
+  "evidence": "صفحة ٤٢ · الجزء ٣"
+ },
+ {
+  "test": "T06 search: text \"الرحمن الرحيم\" finds 6 ayahs",
+  "pass": true,
+  "evidence": "٦ آية تحتوي «الرحمن الرحيم»"
+ },
+ {
+  "test": "T07 bookmark + note persist across reload",
+  "pass": true,
+  "evidence": "bm=[13]"
+ },
+ {
+  "test": "T08 note HTML is escaped (no script execution)",
+  "pass": true,
+  "evidence": "xss=0"
+ },
+ {
+  "test": "T09 change stamps recorded for sync (bm:13, notes:13)",
+  "pass": true,
+  "evidence": "['bm:13', 'notes:13']"
+ },
+ {
+  "test": "T10 backup restore rejects invalid values (page, bm, hSur, theme)",
+  "pass": true,
+  "evidence": "page=3 bm=[5]"
+ },
+ {
+  "test": "T11 backup restore keeps valid values (note 7)",
+  "pass": true,
+  "evidence": ""
+ },
+ {
+  "test": "T12 tafsir: Ibn Kathir, Al-Sa'di, Al-Muyassar load for 2:255",
+  "pass": true,
+  "evidence": "36261/2427/686 chars"
+ },
+ {
+  "test": "T13 audio: Al-Ikhlas plays basmala then ayahs 1→4 in order",
+  "pass": true,
+  "evidence": "001001.mp3,112001.mp3,112002.mp3,112003.mp3,112004.mp3"
+ },
+ {
+  "test": "T15 audio: repeat ×2 over range 113:1-2 (basmala once, each ayah twice, stops at 2)",
+  "pass": true,
+  "evidence": "001001.mp3,113001.mp3,113001.mp3,113002.mp3,113002.mp3"
+ },
+ {
+  "test": "T16 audio: a permanently missing file is retried, then skipped; playback continues",
+  "pass": true,
+  "evidence": "001001.mp3,114001.mp3,114003.mp3 failures=[4]"
+ },
+ {
+  "test": "T14 audio: reciter switch changes the file path (Husary, 109:x)",
+  "pass": true,
+  "evidence": "Husary_128kbps/109006.mp3"
+ },
+ {
+  "test": "T17 audio: the playing ayah is highlighted in the mushaf and the mini player shows",
+  "pass": true,
+  "evidence": "highlighted ayah=['6230'] mini=True"
+ },
+ {
+  "test": "T18 qibla from Doha = 253°",
+  "pass": true,
+  "evidence": "٢٥٣°"
+ },
+ {
+  "test": "T19 prayer table has 30 days + header",
+  "pass": true,
+  "evidence": "31"
+ },
+ {
+  "test": "T20 khatma: daily wird computed (21 pages for 30 days)",
+  "pass": true,
+  "evidence": "وِرد الختمة اليوم ٠ / ٢١ صفحة من صفحة ١ إلى ٢١ — الفَاتِحة أ"
+ },
+ {
+  "test": "T21 khatma: reading pages 1-2 counts toward today",
+  "pass": true,
+  "evidence": "وِرد الختمة اليوم ٢ / ٢١ صفحة من صفحة ٣ إلى ٢١ — البَقَرَة أ"
+ },
+ {
+  "test": "T22 hifz plan: first portion is An-Nas 1-5 (back direction, 5 ayahs)",
+  "pass": true,
+  "evidence": "ورد الحفظ اليوم تعديل الخطة النَّاس: الآ"
+ },
+ {
+  "test": "T23 hifz plan: completing marks 5 ayahs memorized",
+  "pass": true,
+  "evidence": "[6230, 6231, 6232, 6233, 6234]"
+ },
+ {
+  "test": "T24 responsive: no horizontal scroll on 6 screens × 3 widths",
+  "pass": true,
+  "evidence": "[]"
+ },
+ {
+  "test": "T25 dark theme: dark background, light Quran text",
+  "pass": true,
+  "evidence": "bg=rgb(6, 32, 28) text=rgb(232, 225, 207)"
+ },
+ {
+  "test": "T26 no uncaught JavaScript errors during the run",
+  "pass": true,
+  "evidence": ""
+ },
+ {
+  "test": "T28 security: CSP active (request to an unlisted host blocked) and app boots under it",
+  "pass": true,
+  "evidence": "eval=blocked:img-src booted=True errors=[]"
+ },
+ {
+  "test": "T27 offline: app and mushaf open with no network (service worker)",
+  "pass": true,
+  "evidence": "controlled=True lines=7"
+ }
+]
