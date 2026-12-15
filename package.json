@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:e2e": "python3 tests/e2e.py http://localhost:8765/",
     "verify:quran": "node tools/verify-quran.mjs",
-    "lint": "eslint src/app/legacy.js"
+    "lint": "eslint src"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",

@@ -1,2 +1,2 @@
 import './ui/design-system/app.css';
-import './app/legacy.js';
+import './app/index.js';

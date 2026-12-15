@@ -2,7 +2,7 @@ import globals from 'globals';
 export default [
   { ignores: ['dist/**', 'public/**', 'node_modules/**'] },
   {
-    files: ['src/app/legacy.js'],
+    files: ['src/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser, adhan: 'readonly' } },
     rules: { 'no-undef': 'error', 'no-redeclare': 'error', 'no-dupe-keys': 'error', 'no-unreachable': 'error' },
   },
