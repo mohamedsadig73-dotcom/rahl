@@ -37,9 +37,10 @@ if (au) {
 // who stops playback: the app's own pause paths are logged with the screen state (screen off = lock-screen / system media command)
 for (const m of ['toggle', 'stop', 'fail']) {
   const orig = A[m];
-  A[m] = function (...args) { logEv('app:' + m, (au && !au.paused ? 'while playing' : 'while paused') + (document.hidden ? ' (screen off → system/lock-screen command)' : ' (screen on)')); return orig.apply(this, args); };
+  const why = { toggle: (off) => (off ? 'system/lock-screen command' : 'user'), stop: () => 'stopped by the app', fail: () => 'could not load audio (network?)' };
+  A[m] = function (...args) { const off = document.hidden; logEv('app:' + m, (au && !au.paused ? 'while playing' : 'while paused') + ` (screen ${off ? 'off' : 'on'} → ${why[m](off)})`); return orig.apply(this, args); };
 }
-if (au) au.addEventListener('pause', () => { if (!au.ended) logEv('pause-origin', 'not from the end of an ayah'); });
+if (au) au.addEventListener('pause', () => { if (A.cur < 0) logEv('finished', 'recitation complete'); else if (!au.ended) logEv('pause-origin', 'not from the end of an ayah'); });
 addEventListener('online', () => logEv('net:online')); addEventListener('offline', () => logEv('net:offline'));
 
 // ---------- staging marker ----------
