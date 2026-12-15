@@ -11,6 +11,8 @@ def report(name, ok, ev=''):
     global ok_all; ok_all &= bool(ok); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{ev}]' if ev else ''), flush=True)
 def place(src, dst):
     shutil.rmtree(dst, ignore_errors=True); shutil.copytree(src, dst, copy_function=shutil.copy, ignore=shutil.ignore_patterns('.git'))
+def deploy(src, dst):  # like the CI deploy: new files over the old, previous assets kept
+    shutil.copytree(src, dst, copy_function=shutil.copy, ignore=shutil.ignore_patterns('.git'), dirs_exist_ok=True)
 def core_of(d):
     t = open(os.path.join(d, 'sw.js')).read(); m = re.search(r"const CORE=(\[[^\]]*\])", t)
     return set(json.loads(m.group(1).replace("'", '"'))), re.search(r"VERSION=['\"]([^'\"]+)", t).group(1)
@@ -76,7 +78,7 @@ async def stale_cdn_case(p, A, B, port):
     pg = ctx.pages[0]; errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(U); await boot(pg); await pg.reload(); await boot(pg); await controlled(pg)
     old_index = open(os.path.join(A, 'index.html'), 'rb').read()
-    place(B, d)                                                    # deploy B …
+    deploy(B, d)                                                   # deploy B (previous assets kept) …
     for f in ('index.html',): open(os.path.join(d, f), 'wb').write(old_index)   # … but the CDN still serves A's page
     opened = []
     for _ in range(3):
@@ -99,7 +101,7 @@ async def stale_cdn_case(p, A, B, port):
     except Exception: okoff = False
     report(f'{label}: app still opens offline', okoff, errs[:2])
     await ctx.set_offline(False)
-    place(B, d)                                                    # CDN catches up
+    deploy(B, d)                                                   # CDN catches up
     for _ in range(3): await pg.goto('about:blank'); await pg.goto(U); await boot(pg); await pg.wait_for_timeout(1500)
     core, ver = core_of(B)
     ks = await pg.evaluate("caches.keys()")
