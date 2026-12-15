@@ -4,6 +4,7 @@
 import asyncio, json, sys, os, shutil, subprocess, re, time
 from playwright.async_api import async_playwright
 OLD, NEW, NEWER = sys.argv[1:4]
+MODE = sys.argv[4] if len(sys.argv) > 4 else "all"
 SERVE = os.path.join(os.path.dirname(__file__), 'serve.py')
 W = '/tmp/rahl-sw'; ok_all = True
 def report(name, ok, ev=''):
@@ -98,6 +99,8 @@ async def offline_reading(p, label, A, port):
 async def main():
     shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
     async with async_playwright() as p:
+        if MODE == 'rollback':
+            await update_case(p, 'rollback new→main', NEW, OLD, 8785); sys.exit(0 if ok_all else 1)
         await update_case(p, 'main→new', OLD, NEW, 8781)
         await update_case(p, 'new→newer', NEW, NEWER, 8782)
         o = await offline_reading(p, 'old', OLD, 8783); n = await offline_reading(p, 'new', NEW, 8784)
