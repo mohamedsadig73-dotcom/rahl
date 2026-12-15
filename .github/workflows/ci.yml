@@ -50,6 +50,7 @@ jobs:
           python3 tests/e2e.py http://localhost:8765/ 2>&1 | tee e2e.log
           code=${PIPESTATUS[0]}
           grep -E '^(FAIL|browser:)' e2e.log | sed 's/^/::warning title=e2e ${{ matrix.browser }}::/'
+          if [ $code -ne 0 ]; then echo "::error title=e2e ${{ matrix.browser }} tail::$(tail -25 e2e.log | cut -c1-220 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"; fi
           exit $code
       - name: Upgrade test (legacy-v1 → this build keeps user data)
         if: matrix.browser == 'chromium'
