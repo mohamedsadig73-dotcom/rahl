@@ -25,6 +25,11 @@
   "evidence": "صفحة ٤٢ · الجزء ٣"
  },
  {
+  "test": "T29 search with Arabic-Indic digits: \"٢:٢٥٥\" opens page 42",
+  "pass": true,
+  "evidence": "صفحة ٤٢ · الجزء ٣"
+ },
+ {
   "test": "T06 search: text \"الرحمن الرحيم\" finds 6 ayahs",
   "pass": true,
   "evidence": "٦ آية تحتوي «الرحمن الرحيم»"

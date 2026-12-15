@@ -1,14 +1,20 @@
 // @ts-nocheck
 // Legacy application code, moved verbatim from index.html (stage S1).
 // Pieces move out into core/* and features/* in later stages.
+import { today as todayStr, dayDiff, addDays } from '../core/date';
+import { khStat as khStatL, khRead as khReadL, gcalUrl as gcalUrlL, icsText } from '../features/khatmah';
+import { pageAyahsOf, hpSeq as hpSeqL, hpPortion as hpPortionL, srsSync as srsSyncL, srsRate as srsRateL } from '../features/hifz';
+import { CITIES, METHODS, TZM, PN, defaultPrayer, ymdIn, prTimes as prTimesL, nextPrayer as nextPrayerL, qibla as qiblaL, headingOf, qiblaTurn } from '../features/prayer';
+import { TAF, tafsirUrl, groupRange, tafsirHtml } from '../features/tafsir';
+import { DAILY, dailyIdx as dailyIdxL, streak as streakL, pagesWord as pagesWordL } from '../features/mushaf';
 import { SUPABASE, mergeState as mergeStates, syncOnce, supabaseRemote } from '../core/sync';
 import { openStore, sanitize as sanitizeState } from '../core/store';
 import { ar as arDigits, mark as ayahMark, bs as bsearch, createQuran, loadQuranData, integrityFacts, textSha } from '../core/quran';
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const ar=arDigits;
+const AD='٠١٢٣٤٥٦٧٨٩', ar=arDigits;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const today=()=>todayStr();
 // ---------- state (core/store: noor.v1 with backup and corrupt-data protection) ----------
 const LS=(()=>{try{return localStorage}catch(e){return {getItem:()=>null,setItem:()=>{throw new Error('storage unavailable')}}}})();
 const STORE=openStore({storage:LS,onSaveError:()=>toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً'),onChange:()=>{if(typeof syncSoon==='function')syncSoon()}});
@@ -55,10 +61,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const soon=name=>sheet(name,`<p style="margin:0 0 14px">هذه الميزة ضمن المراحل القادمة من بناء «رَحْل»، وستعتمد على مصادر موثّقة ومنسوبة لأصحابها.</p><div class="soon" style="display:inline-block">قيد التطوير</div>`);
 
 // ---------- HOME ----------
-const DAILY=[[1,2],[2,152],[2,186],[2,286],[3,139],[3,190],[13,28],[14,7],[20,114],[29,69],[39,53],[40,60],[65,3],[94,6],[93,5],[2,255],[17,82],[3,8],[49,13],[55,13],[18,10],[25,74],[59,22],[16,97],[33,41],[73,20],[2,201],[57,4],[67,2],[112,1]];
-function dailyIdx(){const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);const [s,a]=DAILY[n%DAILY.length];return Q.S[s-1][4]+a-1}
-function streak(){let n=0;const d=new Date();for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if((st.log[k]||[]).length){n++;d.setDate(d.getDate()-1)}else{if(n===0&&k===today()){d.setDate(d.getDate()-1);continue}break}}return n}
-const pagesWord=n=>n===1?'صفحة':n===2?'صفحتان':n<=10?ar(n)+' صفحات':ar(n)+' صفحة';
+// DAILY: features/mushaf
+const dailyIdx=()=>dailyIdxL(QX);
+const streak=()=>streakL(st.log);
+const pagesWord=n=>pagesWordL(n,ar);
 function renderHome(){
   const h=new Date().getHours();
   $('#hello').textContent=h<12?'صباح الخير، مرحباً بك':h<17?'السلام عليكم ورحمة الله':'مساء الخير، مرحباً بك';
@@ -216,17 +222,10 @@ $('#mSet').onclick=()=>sheet('إعدادات القراءة',`<div class="tag" s
 $('#shB').addEventListener('click',e=>{const x=e.target.closest('.li[data-a]');if(x&&!e.target.closest('#ixL')){closeSheet();openAyah(+x.dataset.a)}});
 
 // ---------- TAFSIR ----------
-const TAF={ik:{n:'ابن كثير',src:'«تفسير القرآن العظيم» للحافظ إسماعيل بن عمر ابن كثير (ت ٧٧٤هـ). ما بين المعقوفين الصغيرين حواشي المحقق على فروق النسخ الخطية.'},
-  sa:{n:'السعدي',src:'«تيسير الكريم الرحمن في تفسير كلام المنان» للشيخ عبد الرحمن بن ناصر السعدي (ت ١٣٧٦هـ).'},
-  mu:{n:'الميسر',src:'«التفسير الميسر» — نخبة من العلماء، مجمع الملك فهد لطباعة المصحف الشريف. يسبقه في بعض السور تعريف بالسورة كما ورد في النسخة المصدر.'}};
+// TAF: features/tafsir
 const TCACHE=new Map();
-async function tGet(k,s){const key=k+s;if(!TCACHE.has(key))TCACHE.set(key,fetch(`t/${k}/${s}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{TCACHE.delete(key);throw e}));return TCACHE.get(key)}
-function tFmt(t){let h=esc(t);
-  h=h.replace(/\[\[([\s\S]+?)\]\]/g,'<span class="fn">$1</span>').replace(/\{(\d+)\}/g,(m,n)=>`<span class="an">﴿${ar(n)}﴾</span>`);
-  const para=x=>x.split(/\n{1,}/).map(p=>p.trim()).filter(Boolean).map(p=>`<p>${p}</p>`).join('');
-  const k=h.indexOf('[التفسير]');
-  if(k>=0)return `<div class="intro"><div class="lbl">تعريف بالسورة</div>${para(h.slice(0,k))}</div>`+para(h.slice(k+9));
-  return para(h)}
+async function tGet(k,s){const key=k+s;if(!TCACHE.has(key))TCACHE.set(key,fetch(tafsirUrl(k,s)).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{TCACHE.delete(key);throw e}));return TCACHE.get(key)}
+const tFmt=t=>tafsirHtml(t,esc,ar);
 let tState={k:'ik'};
 async function openTafsir(i){
   const r=ref(i), s=r.s+1;tState.i=i;st.ayah=i;save();
@@ -240,7 +239,7 @@ async function openTafsir(i){
     b.querySelector('#tSrc').innerHTML=esc(TAF[k].src)+'<br>المصدر الرقمي: المكتبة القرآنية الشاملة (QUL) من Tarteel، عبر مستودع tafsir_api.';
     let d;try{d=await tGet(k,s)}catch(e){b.querySelector('#tTx').innerHTML='<p class="empty">تعذّر تحميل التفسير. تحقق من الاتصال.</p>';return}
     if(tState.i!==i||tState.k!==k)return;
-    const n=r.n-1, g=d.m[n];let a0=n,a1=n;while(a0>0&&d.m[a0-1]===g)a0--;while(a1<d.m.length-1&&d.m[a1+1]===g)a1++;
+    const n=r.n-1, g=d.m[n];const [a0,a1]=groupRange(d.m,n);
     const base=Q.S[r.s][4];tState.a0=base+a0;tState.a1=base+a1;
     let ay='';for(let x=a0;x<=a1;x++)ay+=esc(aText(base+x))+` <span class="am">${mark(x+1)}</span> `;b.querySelector('#tAy').innerHTML=ay;
     b.querySelector('#tGrp').textContent=a1>a0?`يتناول هذا الموضع الآيات ${ar(a0+1)}–${ar(a1+1)} معاً كما في الأصل.`:'';
@@ -400,21 +399,14 @@ $('#bkShow').onclick=()=>{$('#bkBox').hidden=!$('#bkBox').hidden};
 $('#bkDo').onclick=()=>{try{const o=JSON.parse($('#bkTxt').value);if(!o.rahl&&!o.noor)throw 0;const clean=sanitize(o);if(!Object.keys(clean).length)throw 0;Object.assign(st,clean);save();flush();applyTheme();toast('تمت الاستعادة');renderAccount()}catch(e){toast('النص غير صالح')}};
 
 // ---------- PRAYER TIMES & QIBLA ----------
-const CITIES=[['الدوحة',25.2854,51.531,'Asia/Qatar','Qatar'],['الوكرة',25.1659,51.5976,'Asia/Qatar','Qatar'],['الريان',25.2919,51.4244,'Asia/Qatar','Qatar'],['الخور',25.6839,51.5058,'Asia/Qatar','Qatar'],
- ['مكة المكرمة',21.4225,39.8262,'Asia/Riyadh','UmmAlQura'],['المدينة المنورة',24.4672,39.6111,'Asia/Riyadh','UmmAlQura'],['الرياض',24.7136,46.6753,'Asia/Riyadh','UmmAlQura'],['جدة',21.4858,39.1925,'Asia/Riyadh','UmmAlQura'],['الدمام',26.4207,50.0888,'Asia/Riyadh','UmmAlQura'],
- ['دبي',25.2048,55.2708,'Asia/Dubai','Dubai'],['أبوظبي',24.4539,54.3773,'Asia/Dubai','Dubai'],['الكويت',29.3759,47.9774,'Asia/Kuwait','Kuwait'],
- ['الخرطوم',15.5007,32.5599,'Africa/Khartoum','Egyptian'],['أم درمان',15.6445,32.4777,'Africa/Khartoum','Egyptian'],['بورتسودان',19.6158,37.2164,'Africa/Khartoum','Egyptian'],['القاهرة',30.0444,31.2357,'Africa/Cairo','Egyptian']];
-const METHODS=[['Qatar','قطر'],['UmmAlQura','أم القرى (السعودية)'],['Dubai','الإمارات'],['Kuwait','الكويت'],['Egyptian','الهيئة المصرية العامة للمساحة'],['MuslimWorldLeague','رابطة العالم الإسلامي'],['Karachi','جامعة العلوم الإسلامية بكراتشي'],['MoonsightingCommittee','لجنة رؤية الهلال'],['NorthAmerica','أمريكا الشمالية (ISNA)'],['Turkey','تركيا'],['Singapore','سنغافورة وماليزيا']];
-const TZM={'Asia/Qatar':'Qatar','Asia/Riyadh':'UmmAlQura','Asia/Dubai':'Dubai','Asia/Muscat':'Dubai','Asia/Kuwait':'Kuwait','Africa/Khartoum':'Egyptian','Africa/Cairo':'Egyptian','Europe/Istanbul':'Turkey','Asia/Singapore':'Singapore','Asia/Kuala_Lumpur':'Singapore','Asia/Karachi':'Karachi','America/New_York':'NorthAmerica','America/Chicago':'NorthAmerica','America/Los_Angeles':'NorthAmerica','Europe/London':'MoonsightingCommittee'};
-st.pr=Object.assign({mode:'city',city:0,name:CITIES[0][0],lat:CITIES[0][1],lng:CITIES[0][2],tz:CITIES[0][3],method:CITIES[0][4],madhab:'Shafi'},st.pr||{});
-const PN=[['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
+// CITIES, METHODS, TZM: features/prayer
+st.pr=Object.assign(defaultPrayer(),st.pr||{});
+// PN: features/prayer
 const hasAdhan=()=>typeof adhan!=='undefined';
-function ymdIn(tz,base=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(base).split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
-function prTimes(day){const p=st.pr,m=adhan.CalculationMethod[p.method]?adhan.CalculationMethod[p.method]():adhan.CalculationMethod.MuslimWorldLeague();m.madhab=p.madhab==='Hanafi'?adhan.Madhab.Hanafi:adhan.Madhab.Shafi;return new adhan.PrayerTimes(new adhan.Coordinates(p.lat,p.lng),day,m)}
+// ymdIn: features/prayer
+const prTimes=day=>prTimesL(adhan,st.pr,day);
 const tfmt=d=>new Intl.DateTimeFormat('ar-u-nu-arab',{hour:'numeric',minute:'2-digit',timeZone:st.pr.tz}).format(d);
-function nextPrayer(){const now=new Date(),day=ymdIn(st.pr.tz),t=prTimes(day);
-  for(const [k,n] of PN){if(k==='sunrise')continue;if(t[k]>now)return{k,n,at:t[k],t}}
-  const nd=new Date(day);nd.setDate(nd.getDate()+1);const t2=prTimes(nd);return{k:'fajr',n:'الفجر',at:t2.fajr,t,tomorrow:true}}
+const nextPrayer=()=>nextPrayerL(adhan,st.pr);
 const leftTxt=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return 'بعد '+(h?ar(h)+' س ':'')+ar(r)+' د'};
 function renderPrayCard(){const card=$('#prayCard');if(!hasAdhan()){card.hidden=true;return}
   try{const nx=nextPrayer(),t=nx.t;$('#pcName').textContent=nx.n+' '+tfmt(nx.at);$('#pcLeft').textContent=leftTxt(nx.at-new Date())+' · '+st.pr.name;
@@ -431,7 +423,7 @@ function renderPrayer(){if(!hasAdhan()){$('#prWhere').textContent='تعذّر ت
   for(let k=0;k<30;k++){const d=new Date(d0);d.setDate(d.getDate()+k);const tt=prTimes(d);
     rows+=`<tr class="${k===0?'on':''}"><td>${new Intl.DateTimeFormat('ar-u-nu-arab',{weekday:'short',day:'numeric',month:'numeric'}).format(d)}</td>${PN.map(x=>`<td>${tfmt(tt[x[0]])}</td>`).join('')}</tr>`}
   $('#prTab').innerHTML=rows;
-  const q=adhan.Qibla(new adhan.Coordinates(p.lat,p.lng));qibDeg=q;$('#needle').setAttribute('transform',`rotate(${q.toFixed(1)} 100 100)`);
+  const q=qiblaL(adhan,p.lat,p.lng);qibDeg=q;$('#needle').setAttribute('transform',`rotate(${q.toFixed(1)} 100 100)`);
   $('#qDeg').textContent=ar(Math.round(q))+'°';$('#qTxt').textContent='اتجاه الكعبة المشرفة من '+(p.mode==='gps'?'موقعك':p.name)+' مقيساً من الشمال الجغرافي باتجاه عقارب الساعة. شغّل البوصلة وضع الجوال مسطحاً، ثم أدِر جسمك حتى يشير السهم الذهبي إلى الأعلى.'}
 const setCity=i=>{const c=CITIES[i];Object.assign(st.pr,{mode:'city',city:i,name:c[0],lat:c[1],lng:c[2],tz:c[3],method:c[4]});save();renderPrayer();renderPrayCard()};
 $('#prCity').onchange=e=>{const i=+e.target.value;if(i>=0)setCity(i)};
@@ -442,8 +434,8 @@ $('#prGps').onclick=()=>{if(!navigator.geolocation){toast('تحديد الموق
     Object.assign(st.pr,{mode:'gps',name:'موقعي',lat:+pos.coords.latitude.toFixed(4),lng:+pos.coords.longitude.toFixed(4),tz,method:TZM[tz]||st.pr.method});save();renderPrayer();renderPrayCard();toast('حُدّث الموقع')},
     ()=>toast('لم يُسمح بتحديد الموقع — اختر مدينتك من القائمة'),{enableHighAccuracy:false,timeout:15000,maximumAge:3600000})};
 let compassOn=false,qibDeg=0;
-function onOrient(e){let hd=null;if(e.webkitCompassHeading!=null)hd=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)hd=360-e.alpha;if(hd==null)return;
-  $('#rose').style.transform=`rotate(${-hd}deg)`;const diff=((qibDeg-hd)%360+540)%360-180;
+function onOrient(e){const hd=headingOf(e);if(hd==null)return;
+  $('#rose').style.transform=`rotate(${-hd}deg)`;const diff=qiblaTurn(qibDeg,hd);
   $('#qTxt').textContent=Math.abs(diff)<5?'أنت الآن باتجاه القبلة ✓':(diff>0?'استدر يميناً ':'استدر يساراً ')+ar(Math.round(Math.abs(diff)))+'°'}
 $('#qCompass').onclick=async()=>{if(compassOn)return;try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){toast('لم يُسمح باستخدام البوصلة');return}}
   addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);compassOn=true;$('#qCompass').textContent='البوصلة تعمل';
@@ -452,13 +444,10 @@ $('#prayCard').onclick=()=>go('prayer');$('#qBtn').onclick=()=>{go('prayer');set
 setInterval(()=>{const v=location.hash.slice(1)||'home';if(v==='home'&&Q)renderPrayCard();if(v==='prayer'&&Q)renderPrayer()},30000);
 
 // ---------- KHATMA ----------
-const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
-const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-function khStat(){const k=st.kh;if(!k)return null;const read=new Set(k.read),total=605-k.from;let done=0;for(let p=k.from;p<=604;p++)if(read.has(p))done++;
-  let next=k.from;while(next<=604&&read.has(next))next++;const t=today(),todayDone=(k.log&&k.log[t])||0;
-  const left=total-done, daysLeft=Math.max(1,k.days-dayDiff(k.start,t)), target=Math.max(1,Math.ceil((left+todayDone)/daysLeft));
-  return{total,done,left,next,todayDone,target,daysLeft,finished:left===0,endDate:addDays(k.start,k.days-1)}}
-function khRead(p){const k=st.kh;if(!k||p<k.from||k.read.includes(p))return;k.read.push(p);const t=today();k.log=k.log||{};k.log[t]=(k.log[t]||0)+1;save()}
+// dayDiff, addDays: core/date
+
+const khStat=()=>khStatL(st.kh,today());
+function khRead(p){if(khReadL(st.kh,p,today()))save()}
 function renderKh(){const box=$('#khBox'),s=khStat();$('#khBtnT').textContent=s?'إعدادات الختمة':'خطة ختمة';
   if(!s){box.innerHTML='';return}
   if(s.finished){box.innerHTML=`<div class="khw"><b>تمّت الختمة، تقبّل الله منك</b><div class="tag">بدأتها ${esc(st.kh.start)} — يمكنك بدء ختمة جديدة من «إعدادات الختمة».</div></div>`;return}
@@ -469,11 +458,8 @@ function renderKh(){const box=$('#khBox'),s=khStat();$('#khBtnT').textContent=s?
    ${s.todayDone<s.target?`<button class="btn pri" id="khGo" style="margin-top:10px">ابدأ الورد</button>`:''}</div>`;
   const g=$('#khGo');if(g)g.onclick=()=>{st.page=s.next;st.mode='page';st.ayah=W2A[Q.p[s.next-1]];save();go('mushaf')}}
 const APP_URL='https://mohamedsadig73-dotcom.github.io/rahl/';
-function gcalUrl(title,days,time,details){const [h,m]=time.split(':');const d=today().replace(/-/g,'');const st0=`${d}T${h}${m}00`;const e=new Date(`${today()}T${time}`);e.setMinutes(e.getMinutes()+20);
-  const en=`${d}T${String(e.getHours()).padStart(2,'0')}${String(e.getMinutes()).padStart(2,'0')}00`;const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Qatar';
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+st0+'/'+en+'&ctz='+encodeURIComponent(tz)+'&recur='+encodeURIComponent('RRULE:FREQ=DAILY;COUNT='+days)+'&details='+encodeURIComponent(details)}
-function icsFile(title,days,time,details){const [h,m]=time.split(':');const d=today().replace(/-/g,'');const uid=Date.now()+'@rahl';
-  const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rahl//AR','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+d+'T'+h+m+'00','DURATION:PT20M','RRULE:FREQ=DAILY;COUNT='+days,'SUMMARY:'+title,'DESCRIPTION:'+details.replace(/\n/g,'\\n'),'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+const gcalUrl=(title,days,time,details)=>gcalUrlL(title,days,time,details,today(),Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Qatar');
+function icsFile(title,days,time,details){const body=icsText(title,days,time,details,today(),new Date());
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='rahl-reminder.ics';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
 function khSheet(){const k=st.kh,s=khStat();
   sheet('خطة الختمة',`${s?`<div class="khw" style="margin-top:0"><b>${s.finished?'تمّت الختمة':'ختمة جارية'}</b><div class="tag">من ${esc(k.start)} إلى ${esc(s.endDate)} · ${ar(k.days)} يوماً · أنجزت ${ar(s.done)} / ${ar(s.total)}</div></div>`:'<p style="margin-top:0">اختر مدة الختمة، فيحسب «رَحْل» وردك اليومي بالصفحات من موضعك ويعدّله تلقائياً إن تأخرت أو تقدّمت.</p>'}
@@ -495,23 +481,13 @@ function khSheet(){const k=st.kh,s=khStat();
 $('#khBtn').onclick=khSheet;
 
 // ---------- HIFZ PLAN (spaced review by page) ----------
-let PAGE_AY=null;
-function pageAyahs(p){if(!PAGE_AY){PAGE_AY=[];for(let i=0;i<nA;i++){const pg=pageOfA(i);(PAGE_AY[pg]=PAGE_AY[pg]||[]).push(i)}}return PAGE_AY[p]||[]}
+let PA=null;
+function pageAyahs(p){if(!PA)PA=pageAyahsOf(QX);return PA(p)}
 st.srs=st.srs||{};
-function hpSeq(){const h=st.hp,out=[];if(h.dir==='back'){for(let s=ref(h.start).s;s>=0;s--)for(let i=Q.S[s][4];i<Q.S[s][4]+Q.S[s][3];i++)out.push(i)}else for(let i=h.start;i<nA;i++)out.push(i);return out}
-function hpPortion(){const h=st.hp,mem=new Set(st.mem);if(h.today&&h.today.d===today()&&!h.today.done)return h.today;
-  if(h.today&&h.today.d===today()&&h.today.done)return h.today;
-  const seq=hpSeq();const k=seq.findIndex(i=>!mem.has(i));if(k<0)return null;const a=seq[k],s=ref(a).s,pg=pageOfA(a);let b=a;
-  const sameSur=i=>ref(i).s===s;
-  if(h.amt==='page'||h.amt==='half'){const pa=pageAyahs(pg).filter(i=>i>=a&&sameSur(i));
-    if(h.amt==='page')b=pa[pa.length-1]??a;else{const wc=i=>aEnd(i)-Q.a[i];const tot=pa.reduce((n,i)=>n+wc(i),0);let c=0;for(const i of pa){b=i;c+=wc(i);if(c>=tot/2)break}}}
-  else{const n=+h.amt;for(let j=k;j<seq.length&&j<k+n;j++){if(!sameSur(seq[j])||mem.has(seq[j]))break;b=seq[j]}}
-  h.today={d:today(),a,b,done:false};save();return h.today}
-function srsSync(){const mem=new Set(st.mem);let k=0;
-  for(let p=1;p<=604;p++){const pa=pageAyahs(p);const full=pa.length&&pa.every(i=>mem.has(i));
-    if(full&&!st.srs[p]){st.srs[p]={iv:1,ef:2.5,due:addDays(today(),1+(k++%7))}}else if(!full&&st.srs[p])delete st.srs[p]}}
-function srsRate(p,q){const r=st.srs[p];if(!r)return;if(q===0){r.iv=1;r.ef=Math.max(1.3,r.ef-.2)}else if(q===1){r.iv=Math.max(2,Math.round(r.iv*r.ef))}else{r.iv=Math.max(3,Math.round(r.iv*r.ef*1.3));r.ef=Math.min(3,r.ef+.1)}
-  r.due=addDays(today(),r.iv);save()}
+const hpSeq=()=>hpSeqL(st.hp,QX);
+function hpPortion(){const r=hpPortionL(st.hp,new Set(st.mem),QX,pageAyahs,today());if(r.changed)save();return r.portion}
+const srsSync=()=>srsSyncL(st.srs,new Set(st.mem),pageAyahs,today());
+function srsRate(p,q){if(srsRateL(st.srs[p],q,today()))save()}
 function renderPlan(){const box=$('#hPlan');box.classList.add('plan');srsSync();
   const due=Object.keys(st.srs).map(Number).filter(p=>st.srs[p].due<=today()).sort((a,b)=>a-b);
   const total=Object.keys(st.srs).length;
