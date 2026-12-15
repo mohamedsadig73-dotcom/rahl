@@ -27,7 +27,9 @@ async def boot(pg, hash='home', state=None):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+        BROWSER = os.environ.get('BROWSER', 'chromium')  # chromium | webkit
+        b = await (p.webkit.launch() if BROWSER == 'webkit' else p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']))
+        print('browser:', BROWSER, b.version)
 
         # ---------- 1. boot + integrity ----------
         ctx, pg = await new_page(b)

@@ -1,0 +1,89 @@
+name: CI and deploy
+
+# Tests run on every push and pull request.
+# Deploy publishes dist/ to the gh-pages branch. It never touches main, so the live site only changes
+# when GitHub Pages is set to serve gh-pages (Settings → Pages). Rollback: serve branch legacy-v1.
+on:
+  push:
+    branches: [main, refactor/phase-1]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build (fails if the Quran text fingerprint differs)
+        run: npm run build
+      - name: Install Playwright
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: End-to-end tests (${{ matrix.browser }})
+        env: { BROWSER: '${{ matrix.browser }}' }
+        run: |
+          python3 tests/serve.py 8765 dist no-cache &
+          sleep 1
+          python3 tests/e2e.py http://localhost:8765/
+      - name: Upgrade test (legacy-v1 → this build keeps user data)
+        if: matrix.browser == 'chromium'
+        run: |
+          git fetch --depth=1 origin legacy-v1
+          git worktree add ../legacy FETCH_HEAD
+          python -m playwright install chromium
+          cp -r ../legacy ../served && rm -rf ../served/.git
+          python3 tests/serve.py 8766 ../served no-cache &
+          sleep 1
+          sed -i "s#U='http://localhost:8765/'#U='http://localhost:8766/'#" tests/upgrade.py
+          python3 tests/upgrade.py ../legacy dist ../served
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.browser }}
+          path: tests/results.json
+          if-no-files-found: ignore
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - name: Publish dist/ to gh-pages
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Deploy ${GITHUB_SHA::7} from ${GITHUB_REF_NAME}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          echo "Deployed ${GITHUB_SHA::7} ($(grep -o 'VERSION="[^"]*' sw.js))" >> $GITHUB_STEP_SUMMARY
