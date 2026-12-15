@@ -107,6 +107,7 @@ async function collect() {
   let est = null; try { est = await navigator.storage?.estimate?.(); } catch (e) { /* ignore */ }
   let pers = null; try { pers = await navigator.storage?.persisted?.(); } catch (e) { /* ignore */ }
   add('التخزين', 'مفتاح البيانات', !!raw, `${ENV.storageKey} · ${(raw.length / 1024).toFixed(1)} ك.ب`);
+  if (ENV.legacyKey) { const lg = localStorage.getItem(ENV.legacyKey); add('التخزين', 'المفتاح القديم ' + ENV.legacyKey + ' (للتراجع)', lg === raw, lg === null ? 'غير موجود' : lg === raw ? 'مطابق — نسخة انتقالية' : 'مختلف — سيُعتمد عند الفتح التالي'); }
   add('التخزين', 'المحتوى', true, `صفحة ${ar(st.page)} · علامات ${ar(st.bm.length)} · ملاحظات ${ar(Object.keys(st.notes).length)} · محفوظ ${ar(st.mem.length)} آية`);
   add('التخزين', 'نسخة احتياطية / بيانات تالفة', !keys.some((k) => k.includes('.corrupt.')), `${keys.includes(ENV.storageKey + '.backup') ? 'احتياطية موجودة' : 'لا احتياطية'} · ${keys.some((k) => k.includes('.corrupt.')) ? 'يوجد بيانات تالفة محفوظة جانباً' : 'لا بيانات تالفة'}`);
   add('التخزين', 'مساحة المتصفح', true, est ? `${(est.usage / 1048576).toFixed(1)} م.ب من ${(est.quota / 1048576).toFixed(0)} م.ب` : 'غير معروفة');

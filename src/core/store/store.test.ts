@@ -104,3 +104,47 @@ describe('sanitize (same rules as v1.0)', () => {
     for (const x of [null, undefined, 3, 'a', [1]]) expect(sanitize(x)).toEqual({});
   });
 });
+
+describe('renamed key: noor.v1 → rahl.v1 (with a transition mirror for rollback)', () => {
+  const R = 'rahl.v1', N = 'noor.v1';
+  it('first run after the rename: data copied from noor.v1, backed up, nothing lost', () => {
+    const s = new Mem(); const raw = JSON.stringify(real); s.setItem(N, raw);
+    const st = openStore({ storage: s, key: R, legacyKey: N, now: () => T });
+    expect(st.report).toMatchObject({ status: 'ok', migratedFrom: N, backedUp: true });
+    expect(JSON.parse(s.m.get(R + '.backup')!)).toEqual({ at: T, fromV: 2, raw, from: N });
+    expect(s.m.has(R)).toBe(true); // written at once, before any change
+    st.flush();
+    expect(JSON.parse(s.m.get(R)!)).toEqual(real);
+    expect(s.m.get(N)).toBe(s.m.get(R)); // mirror kept in step
+  });
+  it('normal runs: both keys equal → rahl.v1 is used, no adoption', () => {
+    const s = new Mem(); const txt = JSON.stringify({ ...real, page: 9 }); s.setItem(R, txt); s.setItem(N, txt); s.setItem(R + '.backup', '{}');
+    const st = openStore({ storage: s, key: R, legacyKey: N, now: () => T });
+    expect(st.report.migratedFrom).toBeUndefined(); expect(st.state.page).toBe(9);
+    expect(s.m.has(R + '.previous')).toBe(false);
+  });
+  it('after a rollback (legacy wrote noor.v1 last): its data is adopted, the replaced rahl.v1 kept aside', () => {
+    const s = new Mem(); const mine = JSON.stringify({ ...real, page: 9 }), theirs = JSON.stringify({ ...real, page: 300, bm: [1, 2, 3] });
+    s.setItem(R, mine); s.setItem(N, theirs);
+    const st = openStore({ storage: s, key: R, legacyKey: N, now: () => T });
+    expect(st.state.page).toBe(300); expect(st.state.bm).toEqual([1, 2, 3]);
+    expect(JSON.parse(s.m.get(R + '.previous')!)).toEqual({ at: T, raw: mine });
+  });
+  it('a save writes the legacy key first, then rahl.v1', () => {
+    const order: string[] = []; const s = new Mem(); const set = s.setItem.bind(s);
+    s.setItem = (k, v) => { order.push(k); set(k, v); };
+    const st = openStore({ storage: s, key: R, legacyKey: N }); st.flush();
+    expect(order).toEqual([N, R]);
+  });
+  it('corrupt noor.v1 on first run: set aside under rahl.v1.corrupt.*, never lost', () => {
+    const s = new Mem(); s.setItem(N, '{"page":4');
+    const st = openStore({ storage: s, key: R, legacyKey: N, now: () => T });
+    expect(st.report).toMatchObject({ status: 'corrupt', corruptKey: R + '.corrupt.' + T, migratedFrom: N });
+    expect(s.m.get(R + '.corrupt.' + T)).toBe('{"page":4');
+  });
+  it('no legacy key (staging): unchanged behaviour', () => {
+    const s = new Mem(); s.setItem('rahlstg.v1', JSON.stringify({ page: 5 }));
+    const st = openStore({ storage: s, key: 'rahlstg.v1' }); st.flush();
+    expect(st.state.page).toBe(5); expect(s.m.has(N)).toBe(false);
+  });
+});

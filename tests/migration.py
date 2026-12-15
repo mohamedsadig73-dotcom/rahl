@@ -1,4 +1,4 @@
-# noor.v1 migration: the same stored data opened by the current version (OLD) and the new build (NEW).
+# noor.v1 → rahl.v1 migration: the same stored data opened by the current version (OLD) and the new build (NEW).
 # After the same edit (goal +1 then -1), the saved state must be identical, with no lost or duplicated items;
 # NEW must also keep an untouched copy (noor.v1.backup) and set aside unreadable data instead of overwriting it.
 import asyncio, json, sys
@@ -29,8 +29,10 @@ async def run(b, base, raw):
     await pg.reload(); await pg.wait_for_function("!document.getElementById('load')", timeout=30000)
     await pg.click('#gPlus'); await pg.click('#gMinus'); await pg.evaluate("dispatchEvent(new Event('pagehide'))"); await pg.wait_for_timeout(50)
     ls = await pg.evaluate("Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))")
+    mirror_ok = ('rahl.v1' not in ls) or ls['rahl.v1'] == ls.get('noor.v1')  # new build: both keys identical
     await ctx.close()
     st = json.loads(ls.pop('noor.v1')); st.pop('_t', None)
+    if not mirror_ok: errs = errs + ['rahl.v1 != noor.v1']
     return st, ls, errs
 def dups(st):
     bad = [k for k in ('bm', 'fav', 'mem', 'recent') if len(st.get(k, [])) != len(set(st.get(k, [])))]
@@ -47,9 +49,9 @@ async def main():
             if raw is None or name == 'empty-object' and False: pass
             backup_ok = True; corrupt_ok = True
             if raw is not None and name != 'corrupt-truncated':
-                bk = json.loads(ln.get('noor.v1.backup', 'null') or 'null'); backup_ok = bool(bk) and bk['raw'] == raw
+                bk = json.loads(ln.get('rahl.v1.backup', 'null') or 'null'); backup_ok = bool(bk) and bk['raw'] == raw and bk.get('from') == 'noor.v1'
             if name == 'corrupt-truncated':
-                corrupt_ok = any(k.startswith('noor.v1.corrupt.') and v == raw for k, v in ln.items())
+                corrupt_ok = any(k.startswith('rahl.v1.corrupt.') and v == raw for k, v in ln.items())
             if name == 'full-v2':  # every stored field survives unchanged (only the edit's own effects may differ)
                 lost = [k for k in FULL if k not in ('_t',) and sn.get(k) != FULL[k] and not (isinstance(FULL[k], dict) and isinstance(sn.get(k), dict) and all(sn[k].get(x) == y for x, y in FULL[k].items()))]  # app may add default sub-settings, never drop stored ones
             else: lost = []

@@ -6,6 +6,12 @@ export interface StoreOptions {
   storage: StorageLike;
   /** storage key (default noor.v1); backup = key + '.backup', unreadable data = key + '.corrupt.<time>' */
   key?: string;
+  /**
+   * previous key (noor.v1, from the app's earlier name). Read on open; while set, every save also writes it first, so a
+   * rollback to a version that only knows this key sees current data. If it differs from `key`, another version wrote it
+   * last: it is adopted, and the replaced copy of `key` is kept under key + '.previous'.
+   */
+  legacyKey?: string;
   /** called once when a write fails (quota, private mode) */
   onSaveError?: () => void;
   /** called after every save() — used to schedule sync */
@@ -23,6 +29,8 @@ export interface OpenReport {
   backedUp: boolean;
   /** key holding unreadable data, when status is 'corrupt' */
   corruptKey?: string;
+  /** the data was taken from the legacy key (first run after the rename, or after a rollback) */
+  migratedFrom?: string;
 }
 
 export interface Store {
@@ -53,7 +61,15 @@ export function openStore(opt: StoreOptions): Store {
   const report: OpenReport = { status: 'empty', backedUp: false };
 
   let raw: string | null = null;
-  try { raw = storage.getItem(KEY); } catch { /* storage unavailable: run in memory */ }
+  let adopted = false;
+  try {
+    raw = storage.getItem(KEY);
+    const legacy = opt.legacyKey ? storage.getItem(opt.legacyKey) : null;
+    if (legacy !== null && legacy !== raw) {
+      if (raw !== null) { try { storage.setItem(KEY + '.previous', JSON.stringify({ at: now(), raw })); } catch { /* quota: keep going */ } }
+      raw = legacy; adopted = true; report.migratedFrom = opt.legacyKey;
+    }
+  } catch { /* storage unavailable: run in memory */ }
 
   if (raw !== null) {
     let parsed: unknown;
@@ -65,8 +81,8 @@ export function openStore(opt: StoreOptions): Store {
       report.fromV = typeof v === 'number' ? v : undefined;
       let hasBackup = false;
       try { hasBackup = storage.getItem(BKEY) !== null; } catch { /* ignore */ }
-      if (!hasBackup || report.fromV !== SCHEMA_V) {
-        try { storage.setItem(BKEY, JSON.stringify({ at: now(), fromV: report.fromV ?? null, raw })); report.backedUp = true; } catch { /* quota: keep going */ }
+      if (!hasBackup || report.fromV !== SCHEMA_V || adopted) {
+        try { storage.setItem(BKEY, JSON.stringify({ at: now(), fromV: report.fromV ?? null, raw, ...(adopted ? { from: opt.legacyKey } : {}) })); report.backedUp = true; } catch { /* quota: keep going */ }
       }
       Object.assign(st, sanitize(parsed));
     } else {
@@ -84,9 +100,11 @@ export function openStore(opt: StoreOptions): Store {
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
-    try { storage.setItem(KEY, JSON.stringify(st)); }
+    try { const txt = JSON.stringify(st); if (opt.legacyKey) storage.setItem(opt.legacyKey, txt); storage.setItem(KEY, txt); }
     catch { if (!warned) { warned = true; opt.onSaveError?.(); } }
   };
+  // data taken from the legacy key: write it under the new key now, not on the first change
+  if (adopted && report.status === 'ok') flush();
   return {
     state: st, report, flush,
     get pending() { return timer !== null; },

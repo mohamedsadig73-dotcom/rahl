@@ -8,13 +8,13 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const AD='٠١٢٣٤٥٦٧٨٩', ar=arDigits;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>todayStr();
-// ---------- state (core/store: noor.v1 with backup and corrupt-data protection) ----------
+// ---------- state (core/store: rahl.v1, migrated from noor.v1, with backup and corrupt-data protection) ----------
 const LS=(()=>{try{return localStorage}catch(e){return {getItem:()=>null,setItem:()=>{throw new Error('storage unavailable')}}}})();
 // hooks set by later modules (keeps this module free of imports from features)
 const hooks={onChange:null};
-const STORE=openStore({storage:LS,key:ENV.storageKey,onSaveError:()=>toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً'),onChange:()=>{if(hooks.onChange)hooks.onChange()}});
+const STORE=openStore({storage:LS,key:ENV.storageKey,legacyKey:ENV.legacyKey,onSaveError:()=>toast('تعذّر حفظ بياناتك على هذا الجهاز — قد تكون مساحة المتصفح ممتلئة أو التصفح خاصاً'),onChange:()=>{if(hooks.onChange)hooks.onChange()}});
 const st=STORE.state;
-if(STORE.report.status==='corrupt')console.warn('noor.v1 was unreadable; kept as',STORE.report.corruptKey);
+if(STORE.report.status==='corrupt')console.warn(ENV.storageKey+' was unreadable; kept as',STORE.report.corruptKey);
 const sanitize=sanitizeState;
 // change stamps: the last add/remove time of each bookmark, favourite, memorized ayah and note (lets sync propagate deletions)
 const stamp=(kind,id,on)=>STORE.stamp(kind,id,on);
