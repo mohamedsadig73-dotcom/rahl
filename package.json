@@ -1,0 +1,21 @@
+{
+  "name": "rahl",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "description": "رَحْل — مصحف وتفسير وتلاوة",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 8765 --strictPort",
+    "test": "vitest run",
+    "test:e2e": "python3 tests/e2e.py http://localhost:8765/",
+    "verify:quran": "node tools/verify-quran.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

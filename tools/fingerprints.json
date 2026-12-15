@@ -1,0 +1,13 @@
+{
+ "_note": "Reference fingerprints of the Quran data (baseline a850b47, 2026-12-15). The build fails if any differ.",
+ "quran.json": "8796eb79f82028d5f2eb7f782d1be08059fe3dd577055ed1d9c4ca2a2912725b",
+ "text": "d39a0dcaa71ae0a7578e0c51ad25f9576ad59ff9c21b5c3058cf1eb01aac135a",
+ "hafs.ttf": "5c47602425fb4190327ab9e1a2e8ed2f53dceaf595d8ccc29ac32b8b209ad398",
+ "imla.json": "e28ed88f8c446d3b1fb8e832bdc0d81e3fbdf7acb5053f5c62d573bac5dd5a8f",
+ "counts": {
+  "surahs": 114,
+  "ayahs": 6236,
+  "pages": 604,
+  "words": 77432
+ }
+}

@@ -1,11 +1,11 @@
-// Rahl service worker
+// Rahl service worker (template: VERSION and CORE are filled in by the build)
 // - app shell: network-first for page navigations (a deploy shows on the next open), cache fallback offline
 // - static data (Quran text, font, libraries): cache-first, precached with cache:'reload' so a stale HTTP cache is never frozen in
 // - tafsir: cached on first use
 // - recitations: served from the audio cache when the user downloaded the surah
-const VERSION='2026-12-15.2';
+const VERSION='__VERSION__'; // replaced at build time (vite.config.ts)
 const SHELL='rahl-shell-'+VERSION, DATA='noor-data-v1', AUDIO='noor-audio-v1';
-const CORE=['./','index.html','quran.json','imla.json','hafs.ttf','manifest.json','icon-192.png','icon-512.png','lib/adhan.min.js'];
+const CORE=['__CORE__']; // replaced at build time with every built file except tafsir
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('rahl-shell-')||k.startsWith('noor-shell'))&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const put=(cache,req,res)=>{if(res&&res.ok)caches.open(cache).then(c=>c.put(req,res)).catch(()=>{});};

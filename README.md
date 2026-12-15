@@ -43,3 +43,19 @@ Supabase (المشروع `rahl`): جدول `rahl_state` صف لكل مستخدم
 
 ## النشر
 GitHub Pages من الفرع `main` (المجلد الجذر).
+
+## Development (since v1.1, Vite + TypeScript)
+
+```
+npm ci
+npm run dev            # local dev server
+npm run build          # type-check, verify Quran data fingerprints, build to dist/, generate sw.js
+npm test               # unit tests (vitest)
+npm run preview        # serve dist/ on :8765
+npm run test:e2e       # 28 browser tests against :8765
+```
+
+- `public/` holds the data byte-for-byte (quran.json, imla.json, hafs.ttf, t/, lib/). The build **fails** if the Quran text, font or search index differ from `tools/fingerprints.json`.
+- `public/sw.js` is a template: VERSION and the precache list are written by the build. Do not bump VERSION by hand any more.
+- Storage key `noor.v1` is unchanged.
+- Rollback: branch `legacy-v1` is the last single-file version.
