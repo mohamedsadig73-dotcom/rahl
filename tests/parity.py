@@ -119,8 +119,6 @@ async def main():
     INTENDED = {
         'screen:account': [('بياناتك محفوظة على هذا الجهاز فقط. المزامنة بين الأجهزة في مرحلة لاحقة.',
                             'بياناتك محفوظة على هذا الجهاز. سجّل الدخول في «المزامنة بين الأجهزة» لتنتقل معك إلى أجهزتك الأخرى.')],
-        'screen:prayer': [('\nN\nE\nS\nW\n', '\nش\nق\nج\nغ\n٣٠\n٦٠\n١٢٠\n١٥٠\n٢١٠\n٢٤٠\n٣٠٠\n٣٣٠\n'),  # redesigned compass dial
-                          ('ثم أدِر جسمك حتى يشير السهم الذهبي إلى الأعلى.', 'ثم استدر حتى تصل الكعبة إلى المؤشر الذهبي في الأعلى.')],
     }
     for k, reps in INTENDED.items():
         if isinstance(fo.get(k), str) and 'مرحلة لاحقة' in fo[k] or k == 'screen:prayer' and isinstance(fo.get(k), str) and '\nN\nE\nS\nW\n' in fo[k]:
