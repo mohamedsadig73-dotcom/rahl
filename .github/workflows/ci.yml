@@ -105,6 +105,8 @@ jobs:
         run: python3 tests/migration.py http://localhost:8771/ http://localhost:8772/
       - name: Auto-resume after an interruption (call, network, headphones)
         run: python3 tests/resume.py http://localhost:8772/
+      - name: Qibla compass (direction, short-way rotation, alignment, stop)
+        run: python3 tests/compass.py http://localhost:8772/
       - name: Service-worker updates and offline reading
         run: |
           set +e; python3 -u tests/sw_offline.py ../legacy dist ../dist2 2>&1 | tee sw.log; code=${PIPESTATUS[0]}
