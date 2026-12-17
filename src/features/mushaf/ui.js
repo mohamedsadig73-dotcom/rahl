@@ -7,8 +7,12 @@ import { go } from '../../app/router';
 import { closeSheet, sheet } from '../../ui/components/sheet';
 import { openTafsir } from '../tafsir/ui';
 // ---------- MUSHAF ----------
-const frame=`<svg viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="3" width="398" height="38" rx="5" fill="color-mix(in srgb,var(--gold) 12%,transparent)" stroke="var(--gold)" stroke-width="1.2"/><rect x="6" y="7" width="388" height="30" rx="3" fill="none" stroke="var(--gold)" stroke-width=".6"/><path d="M20 22l8-8 8 8-8 8zM364 22l8-8 8 8-8 8z" fill="none" stroke="var(--gold)" stroke-width="1"/></svg>`;
-const shead=s=>`<div class="sh">${frame}<b>سُورَةُ ${esc(sName(s))}</b></div>`;
+// Surah header — option A "emerald cartouche" (Figma: App Icons — Rahl & Phone Shop › Surah Header).
+// The band stretches with the line width; strokes stay hairline and the stars keep their shape.
+const octa=(R,k)=>Array.from({length:16},(_,i)=>{const a=Math.PI/8*i-Math.PI/2,r=i%2?R*k:R;return (r*Math.cos(a)).toFixed(2)+','+(r*Math.sin(a)).toFixed(2)}).join(' ');
+const band=`<svg class="shb" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M26 0H374L400 22L374 44H26L0 22Z" fill="var(--shbg)"/><path d="M27.5 2.5H372.5L396 22L372.5 41.5H27.5L4 22Z" fill="none" stroke="var(--gold)" stroke-width="1.3" vector-effect="non-scaling-stroke"/><path d="M29.5 5H370.5L391 22L370.5 39H29.5L9 22Z" fill="none" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".55" vector-effect="non-scaling-stroke"/></svg>`;
+const star=`<i class="sst" aria-hidden="true"><svg viewBox="-12 -12 24 24"><polygon points="${octa(11,.72)}" fill="var(--gold)"/><polygon points="${octa(5,.6)}" fill="var(--shbg)"/></svg></i>`;
+const shead=s=>{const m=Q.S[s],n=m[3];return `<div class="sh">${band}${star}<small>${m[2]?'مدنية':'مكية'}</small><b>سُورَةُ ${esc(sName(s))}</b><small>${ar(n)} ${n<=10?'آيات':'آية'}</small>${star}</div>`};
 const basm=()=>`<div class="ln bas">${Q.w.slice(0,4).map(esc).map(w=>`<span>${w}</span>`).join('')}</div>`;
 let readT;
 function wordHTML(w){const ai=W2A[w];let h=`<span class="w" data-a="${ai}">${esc(Q.w[w])}</span>`;if(w===aEnd(ai)-1)h+=`<span class="am w" data-a="${ai}">${mark(ref(ai).n)}</span>`;return h}
@@ -46,7 +50,7 @@ function renderFlow(){
   for(let i=a0;i<a0+n;i++){const p=pageOfA(i);if(p!==lastP&&i!==a0)html+=`<span class="pb">${ar(p)}</span>`;lastP=p;
     html+=`<span class="w" data-a="${i}">${esc(aText(i))}</span> <span class="am w" data-a="${i}">${mark(i-a0+1)}</span> `}
   $('#stage').innerHTML=`<div class="flow" style="--fs:${st.fs}px">${html}</div>`;deco();
-  $('#mSurah').textContent=sName(s);$('#mMeta').textContent=(Q.S[s][2]?'مدنية':'مكية')+' · '+ar(n)+' آية';$('#pnav').style.display='none';
+  $('#mSurah').textContent=sName(s);$('#mMeta').textContent=(Q.S[s][2]?'مدنية':'مكية')+' · '+ar(n)+(n<=10?' آيات':' آية');$('#pnav').style.display='none';
   const el=$(`#stage .w[data-a="${st.ayah}"]`);if(el&&st.ayah!==a0)setTimeout(()=>el.scrollIntoView({block:'center'}),30);
 }
 function renderMushaf(){document.body.classList.remove('night','sepia');if(st.rtheme)document.body.classList.add(st.rtheme);
@@ -134,4 +138,4 @@ $('#mSet').onclick=()=>sheet('إعدادات القراءة',`<div class="tag" s
   b.querySelector('#fsP').onclick=()=>{st.fs=Math.min(48,st.fs+2);save();upd();if(st.mode==='flow')renderFlow()}});
 $('#shB').addEventListener('click',e=>{const x=e.target.closest('.li[data-a]');if(x&&!e.target.closest('#ixL')){closeSheet();openAyah(+x.dataset.a)}});
 
-export { frame, shead, basm, readT, wordHTML, renderPage, fit, deco, renderFlow, renderMushaf, setPage, openAyah, openSurah, tx, ty, ro, ICO, ic, ayahSheet, idxTab, IM, FOLD, fold, indexSheet, search, res };
+export { band, star, shead, basm, readT, wordHTML, renderPage, fit, deco, renderFlow, renderMushaf, setPage, openAyah, openSurah, tx, ty, ro, ICO, ic, ayahSheet, idxTab, IM, FOLD, fold, indexSheet, search, res };
