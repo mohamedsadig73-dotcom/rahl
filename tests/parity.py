@@ -1,6 +1,6 @@
 # Differential test: the same scenarios on the current version (OLD) and the new build (NEW); outputs must be identical.
 # Usage: python3 tests/parity.py http://localhost:8771/ http://localhost:8772/
-import asyncio, json, sys, os, hashlib, datetime
+import asyncio, re, json, sys, os, hashlib, datetime
 from playwright.async_api import async_playwright
 OLD, NEW = sys.argv[1], sys.argv[2]
 TONE = open(os.path.join(os.path.dirname(__file__), 'tone.mp3'), 'rb').read()
@@ -48,7 +48,10 @@ async def scenario(b, base):
         document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));}
       return out}""")
     out['mushaf:pages'] = len(set(p.split('|')[0] for p in pages))
-    out['mushaf:html'] = H(''.join(pages))
+    # The surah header's decoration was redesigned (feature/surah-header-a, Dec 2026); compare the page without it,
+    # and the surah name inside every header separately, so the Quran text and layout stay strictly checked.
+    out['mushaf:html'] = H(''.join(re.sub(r'<div class="sh">.*?</div>', '<SH>', p, flags=re.S) for p in pages))
+    out['mushaf:surah-names'] = H('|'.join(n for p in pages for n in re.findall(r'سُورَةُ [^<]+', p)))
     out['mushaf:page42'] = pages[41].split('|')[0]
     # 3. search (index sheet), Arabic and Western digits, names, text
     res = {}
