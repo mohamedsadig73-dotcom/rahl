@@ -1,5 +1,5 @@
 -- Prayer notifications (Web Push). Device subscriptions + per-prayer preferences; no account needed.
--- Tables are closed to clients (RLS on, no policies); browsers use only the three SECURITY DEFINER functions below.
+-- Tables are closed to clients (RLS on, no policies); browsers use only the two SECURITY DEFINER functions below.
 -- Placeholders filled per project when applied: __APP_URL__ (the app the notification opens), __FN_URL__ (edge function).
 
 create extension if not exists pgcrypto with schema extensions;
@@ -69,16 +69,14 @@ end $$;
 create or replace function public.rahl_notify_remove(p_endpoint text) returns void
 language sql security definer set search_path = public, pg_temp as $$ delete from rahl_notify where endpoint = p_endpoint $$;
 
--- The public half of the VAPID key (null until the edge function has run once and created the pair).
-create or replace function public.rahl_notify_vapid() returns text
-language sql stable security definer set search_path = public, pg_temp as $$ select vapid_public from rahl_notify_config where id = 1 $$;
-
-revoke all on function public.rahl_notify_save(jsonb), public.rahl_notify_remove(text), public.rahl_notify_vapid() from public;
-grant execute on function public.rahl_notify_save(jsonb), public.rahl_notify_remove(text), public.rahl_notify_vapid() to anon, authenticated;
+-- Open to devices without an account by design; both need the device's own (secret, unguessable) push endpoint.
+-- The public VAPID key is served by the edge function itself.
+revoke all on function public.rahl_notify_save(jsonb), public.rahl_notify_remove(text) from public;
+grant execute on function public.rahl_notify_save(jsonb), public.rahl_notify_remove(text) to anon, authenticated;
 
 -- Every minute: ask the edge function to send what is due. The key lives only in the closed config table.
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 select cron.unschedule('rahl-notify') where exists (select 1 from cron.job where jobname = 'rahl-notify');
 select cron.schedule('rahl-notify', '* * * * *', $cron$
   select net.http_post(
