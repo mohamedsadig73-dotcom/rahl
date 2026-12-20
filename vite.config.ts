@@ -53,5 +53,5 @@ export default defineConfig({
   base: './',
   build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0, sourcemap: false, target: 'es2020' },
   plugins: [quranIntegrity(), serviceWorker()],
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  test: { include: ['src/**/*.test.ts', 'supabase/functions/**/*.test.ts'], environment: 'node' },
 });

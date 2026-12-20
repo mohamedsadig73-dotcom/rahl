@@ -257,3 +257,16 @@ nav.tab a.on{color:var(--mid);background:var(--gold)}
 .load b{font-family:Amiri,serif;font-size:56px;color:var(--gold);display:block;line-height:1}
 .load .pbar{width:200px;height:3px;background:rgba(248,245,236,.2);border-radius:3px;margin:18px auto 8px;overflow:hidden}
 .load .pbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+
+/* prayer notifications */
+.ncard [hidden]{display:none}
+.ncard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.nhead{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.nlist{margin-top:12px;border-top:1px solid var(--line)}
+.nrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.nrow.off .ntime{opacity:.45}
+.nsw{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}
+.nsw input{width:22px;height:22px;accent-color:var(--gold)}
+.ntime{font-family:Inter,'IBM Plex Sans Arabic',sans-serif;color:var(--mute);font-size:14px}
+.nrow select{min-height:40px}
+.nrow select:disabled{opacity:.45}

@@ -3,6 +3,7 @@
 import { $, $$, Q, ar, esc, save, st, toast } from '../../app/context';
 import { CITIES, METHODS, PN, TZM, defaultPrayer, headingOf, nextPrayer as nextPrayerL, prTimes as prTimesL, qibla as qiblaL, qiblaTurn, ymdIn, smoothHeading, unwrap, screenHeading, QIBLA_TOLERANCE, POOR_ACCURACY } from './';
 import { go } from '../../app/router';
+import { initNotify, renderNotify, notifyResync } from './notify.js';
 // ---------- PRAYER TIMES & QIBLA ----------
 // CITIES, METHODS, TZM: features/prayer
 st.pr=Object.assign(defaultPrayer(),st.pr||{});
@@ -29,7 +30,7 @@ function renderPrayer(){if(!hasAdhan()){$('#prWhere').textContent='تعذّر ت
     rows+=`<tr class="${k===0?'on':''}"><td>${new Intl.DateTimeFormat('ar-u-nu-arab',{weekday:'short',day:'numeric',month:'numeric'}).format(d)}</td>${PN.map(x=>`<td>${tfmt(tt[x[0]])}</td>`).join('')}</tr>`}
   $('#prTab').innerHTML=rows;
   const q=qiblaL(adhan,p.lat,p.lng);qibDeg=q;$('#needle').setAttribute('transform',`rotate(${q.toFixed(1)} 100 100)`);
-  $('#qDeg').textContent=ar(Math.round(q))+'°';drawTicks();if(!compassOn)$('#qTxt').textContent=qIntro()}
+  $('#qDeg').textContent=ar(Math.round(q))+'°';drawTicks();if(!compassOn)$('#qTxt').textContent=qIntro();renderNotify();notifyResync()}
 const qIntro=()=>'اتجاه الكعبة المشرفة من '+(st.pr.mode==='gps'?'موقعك':st.pr.name)+' مقيساً من الشمال الجغرافي باتجاه عقارب الساعة. شغّل البوصلة وضع الجوال مسطحاً، ثم استدر حتى تصل الكعبة إلى المؤشر الذهبي في الأعلى.';
 const setCity=i=>{const c=CITIES[i];Object.assign(st.pr,{mode:'city',city:i,name:c[0],lat:c[1],lng:c[2],tz:c[3],method:c[4]});save();renderPrayer();renderPrayCard()};
 $('#prCity').onchange=e=>{const i=+e.target.value;if(i>=0)setCity(i)};
@@ -70,4 +71,5 @@ $('#qCompass').onclick=async()=>{if(compassOn){compassStop();return}try{if(typeo
 $('#prayCard').onclick=()=>go('prayer');$('#qBtn').onclick=()=>{go('prayer');setTimeout(()=>$('#qibla').scrollIntoView({block:'start'}),80)};
 setInterval(()=>{const v=location.hash.slice(1)||'home';if(v==='home'&&Q)renderPrayCard();if(v==='prayer'&&Q)renderPrayer()},30000);
 
+initNotify();
 export { hasAdhan, prTimes, tfmt, nextPrayer, leftTxt, renderPrayCard, qibInit, renderPrayer, setCity, compassOn, qibDeg, onOrient };

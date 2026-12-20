@@ -6,6 +6,7 @@ import { $, esc, ar, st, Q, nA, toast, copy } from '../../app/context';
 import { checks } from '../account/ui';
 import { A, audioMode } from '../audio/ui';
 import { sbc, sbUser } from '../account/sync-ui';
+import { notifyState } from '../prayer/notify.js';
 
 const FKEY = ENV.storageKey + '.field', LKEY = ENV.storageKey + '.audiolog';
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -140,6 +141,9 @@ async function collect() {
   // supabase
   let health = 'غير متاح'; const t1 = performance.now();
   try { const r = await fetch(ENV.supabase.url + '/auth/v1/health', { headers: { apikey: ENV.supabase.key }, cache: 'no-store' }); health = r.ok ? `متاح (${Math.round(performance.now() - t1)} م.ث)` : 'HTTP ' + r.status; } catch (e) { /* offline */ }
+  { const n = notifyState(); const perm = { granted: 'مسموحة', denied: 'مرفوضة', default: 'لم تُطلب بعد', unsupported: 'غير مدعومة' }[n.permission] || n.permission;
+    add('تنبيهات الصلاة', 'دعم المتصفح والإذن', n.supported, n.supported ? 'مدعومة · الإذن: ' + perm : 'غير مدعومة في هذا المتصفح');
+    add('تنبيهات الصلاة', 'الاشتراك', true, n.on ? 'مفعّلة · ' + n.endpointHost + (n.synced ? ' · الإعدادات مُرسلة' : ' · بانتظار إرسال الإعدادات') : 'غير مفعّلة'); }
   add('Supabase', 'المشروع', true, ENV.supabase.url.replace('https://', '').split('.')[0] + (STAGE === 'staging' ? ' (تجريبي)' : ''));
   add('Supabase', 'الاتصال بالخادم', health.startsWith('متاح'), health);
   add('Supabase', 'مكتبة المزامنة', !!sbc, sbc ? 'محمّلة' : 'غير محمّلة');
