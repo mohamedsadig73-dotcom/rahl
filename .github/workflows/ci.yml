@@ -107,7 +107,7 @@ jobs:
         run: python3 tests/notify_ui.py http://localhost:8772/
       - name: Prayer notifications — server function under Deno (type check + fake database)
         run: |
-          npm i --no-save deno@2
+          npm i --no-save --include=optional deno@2 || (rm -rf node_modules/deno node_modules/@deno && npm i --no-save --include=optional deno@2)
           (cd supabase/functions/rahl-notify && ../../../node_modules/.bin/deno check index.ts)
           python3 tests/notify_fn.py node_modules/.bin/deno
       - name: In-app adhan (offline copy, preview, prayer time, notification tap)
