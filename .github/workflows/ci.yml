@@ -88,6 +88,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: npm ci && npm run build
+      - name: Quran text against an independent source (QuranEnc via quran-json 3.1.2, pinned by version and hash)
+        run: python3 tools/verify-external.py public/quran.json && python3 tools/verify-external.py dist/quran.json
       - name: Second build (newer version) for the update test
         run: |
           sed -i 's#</body>#<!-- ci update-test build -->\n</body>#' index.html

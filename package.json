@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:e2e": "python3 tests/e2e.py http://localhost:8765/",
     "verify:quran": "node tools/verify-quran.mjs",
+    "verify:external": "python3 tools/verify-external.py",
     "lint": "eslint src",
     "build:staging": "tsc --noEmit && vite build --mode staging --outDir dist-staging && node tools/check-isolation.mjs dist-staging"
   },
@@ -20,6 +21,7 @@
     "eslint": "^9.17.0",
     "globals": "^15.14.0",
     "http_ece": "^1.2.0",
+    "quran-json": "3.1.2",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vitest": "^4.1.12"
