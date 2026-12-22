@@ -25,10 +25,12 @@ const STAGING: typeof PROD = {
   legacyKey: undefined,
   legacyCaches: [],
   audioCache: 'rahlstg-audio-v1',
-  appUrl: 'https://mohamedsadig73-dotcom.github.io/rahl-staging/',
-  supabase: { // separate project «rahl-staging»: test data only. Public anon key; access enforced by RLS.
-    url: 'https://wmuzedxusngkyzwnjmnl.supabase.co',
-    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndtdXplZHh1c25na3l6d25qbW5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTkwNDcsImV4cCI6MjExMjg5NTA0N30.zWcoxAxg85fJCmd63Tr6ryaUWErwvUxmGaRIWIo1Vqo',
+  // Staging lives on its own domain (not under the production github.io origin), so the browser itself keeps its storage,
+  // caches, service worker and notification permission apart from production. Set in .env.staging.
+  appUrl: import.meta.env.VITE_APP_URL || 'https://rahl-staging.pages.dev/',
+  supabase: { // separate staging project: test data only. Public anon key; access enforced by RLS. Set in .env.staging.
+    url: import.meta.env.VITE_SUPABASE_URL || 'https://wmuzedxusngkyzwnjmnl.supabase.co',
+    key: import.meta.env.VITE_SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndtdXplZHh1c25na3l6d25qbW5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTkwNDcsImV4cCI6MjExMjg5NTA0N30.zWcoxAxg85fJCmd63Tr6ryaUWErwvUxmGaRIWIo1Vqo',
   },
 };
 export const ENV = STAGE === 'staging' ? STAGING : PROD;

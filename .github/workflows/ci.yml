@@ -5,7 +5,7 @@ name: CI and deploy
 # when GitHub Pages is set to serve gh-pages (Settings → Pages). Rollback: serve branch legacy-v1.
 on:
   push:
-    branches: [main, refactor/phase-1]
+    branches: [main, refactor/phase-1, 'staging/**']
   pull_request:
   workflow_dispatch:
 
@@ -126,6 +126,8 @@ jobs:
         run: |
           npm run build:staging
           python3 -u tests/staging.py ../legacy dist-staging
+      - name: Staging never reaches production (isolation check of the build + blocked-request test)
+        run: python3 -u tests/staging_network.py dist-staging
 
   deploy:
     needs: [test, review]

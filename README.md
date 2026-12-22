@@ -59,3 +59,10 @@ npm run test:e2e       # 28 browser tests against :8765
 - `public/sw.js` is a template: VERSION and the precache list are written by the build. Do not bump VERSION by hand any more.
 - Storage key `noor.v1` is unchanged.
 - Rollback: branch `legacy-v1` is the last single-file version.
+
+## Staging (isolated from production)
+- Lives on its own domain (`VITE_APP_URL` in `.env.staging`, planned: Cloudflare Pages), so the browser keeps its storage, caches, service worker and notification permission apart from production.
+- Uses its own Supabase project (`VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY` in `.env.staging`) — never the production project.
+- `npm run build:staging` ends with `tools/check-isolation.mjs`: the build fails if the production project, storage key, caches or address appear in it.
+- `tests/staging_network.py dist-staging` opens every screen of the staging build and fails on any request to production.
+- Nothing reaches production except a merge to `main`, and only with the owner's explicit approval of that release.

@@ -12,7 +12,7 @@
     "test:e2e": "python3 tests/e2e.py http://localhost:8765/",
     "verify:quran": "node tools/verify-quran.mjs",
     "lint": "eslint src",
-    "build:staging": "tsc --noEmit && vite build --mode staging --outDir dist-staging"
+    "build:staging": "tsc --noEmit && vite build --mode staging --outDir dist-staging && node tools/check-isolation.mjs dist-staging"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
