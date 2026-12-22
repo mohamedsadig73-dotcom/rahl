@@ -13,7 +13,7 @@ const RPC = (name, body) => fetch(ENV.supabase.url + '/rest/v1/rpc/' + name, { m
 
 let N = (() => { try { return JSON.parse(localStorage.getItem(NK)) || {}; } catch (e) { return {}; } })();
 N.prefs = Object.assign(defaultPrefs(), cleanPrefs(N.prefs || {}));
-const keep = () => { try { localStorage.setItem(NK, JSON.stringify(N)); } catch (e) { /* storage full: settings stay for this session */ } };
+const keep = () => { if (window.__rahlErasing) return; try { localStorage.setItem(NK, JSON.stringify(N)); } catch (e) { /* storage full: settings stay for this session */ } };
 
 export const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -21,12 +21,15 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 const b64ToBytes = (s) => { const t = s.replace(/-/g, '+').replace(/_/g, '/'); const b = atob(t + '='.repeat((4 - (t.length % 4)) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
 const sig = () => JSON.stringify([st.pr.lat, st.pr.lng, st.pr.tz, st.pr.method, st.pr.madhab, st.pr.name, N.prefs]);
 
+/** The place is rounded on the device to two decimals (about 1 km) before it is sent: enough for prayer times. */
+export const coarse = (x) => Math.round(x * 100) / 100;
+
 async function registration() { const r = await navigator.serviceWorker.getRegistration(); if (!r) throw new Error('no-sw'); return r; }
 
 /** Sends this device's subscription and settings to the server (also used after any settings change). */
 async function push(sub) {
   const j = sub.toJSON();
-  const r = await RPC('rahl_notify_save', { p: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, place: st.pr.mode === 'gps' ? 'موقعك' : st.pr.name, lat: st.pr.lat, lng: st.pr.lng, tz: st.pr.tz, method: st.pr.method, madhab: st.pr.madhab, prefs: N.prefs } });
+  const r = await RPC('rahl_notify_save', { p: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, place: st.pr.mode === 'gps' ? 'موقعك' : st.pr.name, lat: coarse(st.pr.lat), lng: coarse(st.pr.lng), tz: st.pr.tz, method: st.pr.method, madhab: st.pr.madhab, prefs: N.prefs } });
   if (!r.ok) throw new Error('save ' + r.status);
   N.endpoint = j.endpoint; N.sent = sig(); keep();
 }
@@ -50,11 +53,20 @@ async function enable() {
   btn.disabled = false; renderNotify();
 }
 
+/** Removes this device's subscription and settings from the server, then from the browser. Returns false if the server
+ * could not be reached (the browser subscription is still removed, so nothing more is sent to this device). */
+export async function notifyOff() {
+  let ok = true;
+  try { const reg = await registration(); const sub = await reg.pushManager.getSubscription();
+    if (sub) { ok = await RPC('rahl_notify_remove', { p_endpoint: sub.endpoint }).then((r) => r.ok, () => false); await sub.unsubscribe(); } } catch (e) { /* already gone */ }
+  N.on = false; N.endpoint = null; N.sent = null; keep();
+  return ok;
+}
+
 async function disable() {
   const btn = $('#nToggle'); btn.disabled = true;
-  try { const reg = await registration(); const sub = await reg.pushManager.getSubscription();
-    if (sub) { await RPC('rahl_notify_remove', { p_endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) { /* already gone */ }
-  N.on = false; N.endpoint = null; N.sent = null; keep(); btn.disabled = false; toast('أُوقفت تنبيهات الصلاة'); renderNotify();
+  await notifyOff();
+  btn.disabled = false; toast('أُوقفت تنبيهات الصلاة'); renderNotify();
 }
 
 async function test() {
@@ -95,6 +107,7 @@ export function renderNotify() {
   hint.textContent = isIOS() && !standalone() ? 'على آيفون تعمل التنبيهات من التطبيق المثبّت فقط: مشاركة ← إضافة إلى الشاشة الرئيسية.'
     : perm === 'denied' ? 'الإشعارات مرفوضة: فعّلها لهذا الموقع من إعدادات المتصفح ثم عد هنا.'
     : N.on ? 'تصلك والتطبيق مغلق. يرسلها الخادم حسب موقعك وطريقة الحساب المختارة أعلاه.' : 'تنبيه على جوالك عند كل صلاة أو قبلها، حتى والتطبيق مغلق.';
+  const pv = $('#nPriv'); if (pv) pv.hidden = false;
   tg.textContent = N.on ? 'إيقاف التنبيهات' : 'تفعيل التنبيهات'; tg.classList.toggle('pri', !N.on);
   $('#nTest').hidden = !N.on;
   let t = null; try { t = prTimesL(adhan, st.pr, ymdIn(st.pr.tz)); } catch (e) { /* adhan missing */ }

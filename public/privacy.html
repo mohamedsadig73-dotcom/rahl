@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="color-scheme" content="light dark">
+<title>سياسة الخصوصية — رَحْل</title>
+<link rel="icon" href="favicon-32.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF8F2,#0B1F1C);--ink:light-dark(#1E2A26,#E8E1CF);--mute:light-dark(#4F5853,#B9B2A2);--line:light-dark(#E6DCC9,#1C4A43);--card:light-dark(#FFFFFF,#102925);--em:light-dark(#0E5A47,#D8BC86)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;line-height:1.4;margin:8px 0 4px}
+h2{font-size:19px;margin:28px 0 8px;color:var(--em)}
+p,li{margin:0 0 10px}
+ul{padding-inline-start:22px;margin:0 0 10px}
+.meta{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:14px 0}
+a{color:var(--em);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 12px}
+th,td{text-align:start;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./#account">→ العودة إلى التطبيق</a>
+<h1>سياسة الخصوصية</h1>
+<p class="meta">آخر تحديث: ٢٢ ديسمبر ٢٠٢٦</p>
+
+<div class="card">
+<p><b>باختصار:</b> رَحْل يعمل دون حساب، وبياناتك تبقى على جهازك. لا إعلانات ولا أدوات تتبّع ولا تحليلات. لا يُرسَل شيء عنك إلا إذا اخترت بنفسك المزامنة بين الأجهزة أو تنبيهات الصلاة، وموقعك لا يُزامَن أبداً.</p>
+</div>
+
+<h2>١. ما يبقى على جهازك فقط</h2>
+<ul>
+<li>إشاراتك ومفضلتك وملاحظاتك، وسجل قراءتك، والختمة، وخطة الحفظ والمراجعة، وإعدادات العرض.</li>
+<li>إعدادات الصلاة، ومنها موقعك إن استخدمت «موقعي» (يُحفظ بدقة نحو ١٠ أمتار لحساب المواقيت واتجاه القبلة على الجهاز).</li>
+<li>التلاوات والتفاسير التي تُنزَّل للعمل دون اتصال.</li>
+<li>سجل تشخيص تقني داخلي (أحداث تشغيل الصوت) لا يُرسَل إلى أي جهة، ولا يخرج من الجهاز إلا إذا نسخته أنت.</li>
+</ul>
+
+<h2>٢. المزامنة بين الأجهزة (اختيارية)</h2>
+<p>إن سجّلت الدخول ببريدك لتنتقل بياناتك بين أجهزتك:</p>
+<ul>
+<li>يُحفظ بريدك الإلكتروني لدى خدمة الحسابات في <b>Supabase</b>، ويُستخدم فقط لإرسال رابط الدخول.</li>
+<li>تُحفظ في حسابك نسخة من البيانات المذكورة في البند ١، <b>عدا إعدادات الصلاة والموقع</b>: فهذه تبقى على كل جهاز وحده.</li>
+<li>لا يستطيع غيرك قراءة نسختك؛ قاعدة البيانات تقصر كل صف على صاحبه.</li>
+</ul>
+
+<h2>٣. تنبيهات الصلاة (اختيارية)</h2>
+<p>لتصلك التنبيهات والتطبيق مغلق، يحسب الخادم أوقات الصلاة لجهازك. عند تفعيلها يُرسَل إلى الخادم:</p>
+<table>
+<tr><th>ما يُرسَل</th><th>لماذا</th></tr>
+<tr><td>موقعك مقرّباً على جهازك إلى منزلتين عشريتين (نحو كيلومتر)</td><td>حساب المواقيت</td></tr>
+<tr><td>اسم المدينة المختارة، أو عبارة «موقعك»</td><td>نص التنبيه</td></tr>
+<tr><td>المنطقة الزمنية، وطريقة الحساب، والمذهب، واختياراتك لكل صلاة</td><td>موعد كل تنبيه</td></tr>
+<tr><td>معرّف الإشعارات الذي يصدره متصفحك لهذا الجهاز ومفاتيحه</td><td>توصيل التنبيه إلى جهازك</td></tr>
+</table>
+<p>لا يُرسَل اسم ولا بريد، ولا يرتبط هذا بحسابك. يحتفظ الخادم أيضاً بوقت آخر تنبيه أُرسل وعدد مرات تعذّر الإرسال.</p>
+<p>تُحذف هذه البيانات من الخادم فور اختيار «إيقاف التنبيهات». وإن ألغى متصفحك الاشتراك أو حذفت التطبيق، حذف الخادم بياناته عند أول محاولة إرسال يرفضها المتصفح.</p>
+<p>يمرّ التنبيه عبر خدمة الإشعارات التابعة لمتصفحك أو نظام جهازك (مثل Google أو Apple أو Mozilla)، وهي تتولى التوصيل وحده.</p>
+
+<h2>٤. ما يُطلَب من مواقع أخرى</h2>
+<ul>
+<li><b>EveryAyah.com</b>: ملفات التلاوة عند الاستماع أو التنزيل.</li>
+<li><b>cdn.aladhan.com</b>: ملفات الأذان عند تنزيلها.</li>
+<li><b>Supabase</b>: المزامنة والتنبيهات، إن فعّلتها.</li>
+</ul>
+<p>كأي طلب على الإنترنت، تصل إلى هذه المواقع عنوان IP الخاص بك واسم الملف المطلوب. لا يرسل لها التطبيق أي بيانات عنك غير ذلك. الخطوط ونص المصحف والتفاسير المضمّنة تُقدَّم من التطبيق نفسه.</p>
+
+<h2>٥. التحكم في بياناتك وحذفها</h2>
+<ul>
+<li><b>نسخة احتياطية:</b> «حسابي ← نسخة احتياطية ← نسخ بياناتي» تعطيك كل بياناتك نصاً.</li>
+<li><b>مسح بياناتي من هذا الجهاز:</b> في «حسابي ← الخصوصية وبياناتك». يمسح كل ما يحفظه التطبيق على الجهاز، ويوقف التنبيهات ويحذف بياناتها من الخادم، ويسجّل الخروج.</li>
+<li><b>حذف الحساب:</b> في «حسابي ← المزامنة بين الأجهزة». يحذف الحساب ونسخته على الخادم نهائياً.</li>
+<li><b>إيقاف التنبيهات:</b> في صفحة الصلاة. يحذف بيانات التنبيه من الخادم.</li>
+</ul>
+
+<h2>٦. ما لا يفعله التطبيق</h2>
+<ul>
+<li>لا يبيع بياناتك ولا يشاركها لأغراض تسويقية.</li>
+<li>لا يعرض إعلانات، ولا يستخدم أدوات تحليل أو تتبّع.</li>
+<li>لا يولّد تفسيراً أو حديثاً أو فتوى بالذكاء الاصطناعي.</li>
+</ul>
+
+<h2>٧. التغييرات</h2>
+<p>إن تغيّر ما يُرسَل أو يُحفظ، نحدّث هذه الصفحة وتاريخها قبل أن يصل التغيير إلى التطبيق.</p>
+
+<a class="back" href="./#account">→ العودة إلى التطبيق</a>
+</main>
+</body>
+</html>

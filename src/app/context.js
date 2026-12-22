@@ -21,7 +21,7 @@ const stamp=(kind,id,on)=>STORE.stamp(kind,id,on);
 const flush=()=>STORE.flush();
 const save=()=>STORE.save();
 addEventListener('pagehide',()=>{if(STORE.pending)flush()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&STORE.pending)flush()});
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)};
+const toast=(m,ms=1800)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),ms)};
 const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('تم النسخ')}catch(e){toast('تعذّر النسخ في هذا المتصفح')}};
 
 let Q, W2A, nA, QX;

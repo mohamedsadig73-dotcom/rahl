@@ -118,6 +118,8 @@ jobs:
           python3 tests/notify_fn.py node_modules/.bin/deno
       - name: In-app adhan (offline copy, preview, prayer time, notification tap)
         run: python3 tests/adhan.py http://localhost:8772/
+      - name: Privacy (no location in sync, rounded place for alerts, delete account, erase this device)
+        run: python3 tests/privacy.py http://localhost:8772/
       - name: Auto-resume after an interruption (call, network, headphones)
         run: python3 tests/resume.py http://localhost:8772/
       - name: Qibla compass (direction, short-way rotation, alignment, stop)

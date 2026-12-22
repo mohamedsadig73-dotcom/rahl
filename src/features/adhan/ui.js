@@ -11,7 +11,7 @@ import { ADHANS, ADHAN_KEYS, TAP_FRESH_MS, adhanFor, adhanUrl, byId, cleanAdhanP
 const AK = ENV.storageKey + '.adhan';
 let S = (() => { try { return JSON.parse(localStorage.getItem(AK)) || {}; } catch (e) { return {}; } })();
 S.prefs = cleanAdhanPrefs(S.prefs); S.played = S.played && typeof S.played === 'object' ? S.played : {};
-const keep = () => { try { localStorage.setItem(AK, JSON.stringify(S)); } catch (e) { /* storage full: settings stay for this session */ } };
+const keep = () => { if (window.__rahlErasing) return; try { localStorage.setItem(AK, JSON.stringify(S)); } catch (e) { /* storage full: settings stay for this session */ } };
 const played = (k) => !!S.played[k];
 const markPlayed = (k) => { S.played[k] = Date.now(); const ks = Object.keys(S.played).sort(); while (ks.length > 20) delete S.played[ks.shift()]; keep(); };
 const pname = (k) => (PN.find((x) => x[0] === k) || [k, k])[1];

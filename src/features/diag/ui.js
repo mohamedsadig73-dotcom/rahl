@@ -12,7 +12,7 @@ import { byId, neededIds } from '../adhan/catalog';
 
 const FKEY = ENV.storageKey + '.field', LKEY = ENV.storageKey + '.audiolog';
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full storage: diagnostics only */ } };
+const jset = (k, v) => { if (window.__rahlErasing) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full storage: diagnostics only */ } };
 
 // ---------- audio event log (for the locked-screen test) ----------
 const LOG = jget(LKEY, []);

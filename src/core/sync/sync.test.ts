@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { mergeState, syncOnce, SyncConflictError, supabaseRemote, type Remote } from './index';
+import { mergeState, syncOnce, SyncConflictError, supabaseRemote, forUpload, type Remote } from './index';
 import { sanitize } from '../store';
 
 describe('mergeState (ported unchanged from tests/merge.test.js M1–M8)', () => {
@@ -110,5 +110,41 @@ describe('supabaseRemote', () => {
     const sbc = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: new Error('jwt') }) }) }) }), rpc: async () => ({ data: null, error: new Error('rls') }) };
     const r = supabaseRemote(sbc, 'u');
     await expect(r.read()).rejects.toThrow('jwt'); await expect(r.push({}, null)).rejects.toThrow('rls');
+  });
+});
+
+describe('privacy: the prayer place and coordinates never leave the device through sync', () => {
+  const gps = { mode: 'gps', name: 'موقعي', lat: 25.2854, lng: 51.531, tz: 'Asia/Qatar', method: 'Qatar', madhab: 'Shafi' };
+  const mem = (row: { data: any; rev: number } | null) => {
+    const pushed: any[] = [];
+    const r: Remote = { async read() { return row; }, async push(d, base) { pushed.push(d); row = { data: d, rev: (base ?? 0) + 1 }; return row.rev; } };
+    return { r, pushed };
+  };
+  it('upload has no pr, even when the server row has none', async () => {
+    const { r, pushed } = mem(null);
+    await syncOnce({ _t: 1, bm: [3], pr: gps, ct: {} }, r, sanitize);
+    expect(pushed).toHaveLength(1);
+    expect('pr' in pushed[0]).toBe(false);
+    expect(JSON.stringify(pushed[0])).not.toContain('25.2854');
+    expect(pushed[0].bm).toEqual([3]);
+  });
+  it('an old server row that still holds coordinates is not adopted and is overwritten without them', async () => {
+    const old = { _t: 99, pr: { mode: 'gps', lat: 40.7128, lng: -74.006, tz: 'America/New_York' }, bm: [1], ct: {} };
+    const { r, pushed } = mem({ data: old, rev: 5 });
+    const out = await syncOnce({ _t: 1, pr: gps, bm: [2], ct: {} }, r, sanitize);
+    expect(out.pr).toEqual(gps);                       // this device keeps its own place
+    expect(out.bm).toEqual(expect.arrayContaining([1, 2]));
+    expect('pr' in pushed[0]).toBe(false);
+    expect(JSON.stringify(pushed[0])).not.toContain('40.7128');
+  });
+  it('a device without prayer settings does not receive another device\'s place', async () => {
+    const { r } = mem({ data: { _t: 99, pr: gps, ct: {} }, rev: 1 });
+    const out = await syncOnce({ _t: 1, ct: {} }, r, sanitize);
+    expect('pr' in out).toBe(false);
+  });
+  it('forUpload leaves the caller\'s state untouched', () => {
+    const s = { pr: gps, page: 3 };
+    expect(forUpload(s)).toEqual({ page: 3 });
+    expect(s.pr).toBe(gps);
   });
 });

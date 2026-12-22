@@ -207,6 +207,7 @@
         <div class="nhead"><div><b id="nState"></b><div class="tag" id="nHint" style="line-height:1.7;margin-top:4px"></div></div><button class="btn pri" id="nToggle">تفعيل التنبيهات</button></div>
         <div id="nList" class="nlist"></div>
         <button class="btn" id="nTest" hidden style="margin-top:12px">إرسال تنبيه تجريبي</button>
+        <p class="npriv" id="nPriv" hidden>لكي تصلك التنبيهات والتطبيق مغلق، يُرسَل إلى خادم التنبيهات عند التفعيل: موقعك مقرّباً إلى نحو كيلومتر، والمنطقة الزمنية، وطريقة الحساب، واختياراتك أعلاه، ومعرّف الإشعارات الخاص بهذا الجهاز. لا يُرسَل اسم ولا بريد. تُحذف هذه البيانات من الخادم عند «إيقاف التنبيهات». <a href="privacy.html">سياسة الخصوصية</a></p>
       </div>
     </div>
     <div class="sec" id="adhanSec"><h2>الأذان</h2>
@@ -260,6 +261,14 @@
     <div class="sec"><h2>نسخة احتياطية</h2>
       <div class="row"><button class="btn" id="bkCopy">نسخ بياناتي</button><button class="btn" id="bkShow">استعادة من نسخة</button></div>
       <div id="bkBox" hidden style="margin-top:10px"><textarea id="bkTxt" placeholder="الصق نص النسخة الاحتياطية هنا"></textarea><button class="btn pri" id="bkDo" style="margin-top:8px">استعادة</button></div>
+    </div>
+    <div class="sec card" id="privSec"><h2>الخصوصية وبياناتك</h2>
+      <p class="npriv" style="margin:0;font-size:14px;line-height:1.9">بياناتك محفوظة على هذا الجهاز ولا تُرسَل إلا إذا سجّلت الدخول للمزامنة أو فعّلت تنبيهات الصلاة. موقعك لا يُزامَن بين الأجهزة. لا إعلانات ولا أدوات تتبّع. <a class="privlink" href="privacy.html">سياسة الخصوصية كاملة</a></p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="wipeAsk" aria-expanded="false" aria-controls="wipeBox">مسح بياناتي من هذا الجهاز</button></div>
+      <div id="wipeBox" class="dangerbox" hidden>
+        <p style="margin:0 0 10px;line-height:1.8">يُحذف من هذا الجهاز نهائياً: إشاراتك ومفضلتك وملاحظاتك وتقدّمك وخطة الحفظ والختمة والإعدادات والتلاوات المنزّلة، ويُسجَّل الخروج، وتُوقَف تنبيهات الصلاة وتُحذف بياناتها من الخادم. لا يمكن التراجع. إن كنت تستخدم المزامنة فنسختك في حسابك تبقى؛ ولحذفها استخدم «حذف الحساب» في قسم المزامنة.</p>
+        <div class="row"><button class="btn danger" id="wipeDo">نعم، امسح بيانات هذا الجهاز</button><button class="btn" id="wipeNo">إلغاء</button></div>
+      </div>
     </div>
   </div>
 </section>

@@ -46,6 +46,8 @@ export interface Store {
   flush(): void;
   /** true while a debounced write is pending */
   readonly pending: boolean;
+  /** stops all further writes for this page (used right before the user's data is erased, so nothing writes it back) */
+  discard(): void;
 }
 
 /**
@@ -105,10 +107,11 @@ export function openStore(opt: StoreOptions): Store {
   st.ct = st.ct || {};
 
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let warned = false;
+  let warned = false, discarded = false;
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
+    if (discarded) return;
     try { storage.setItem(KEY, JSON.stringify(st)); }
     catch { if (!warned) { warned = true; opt.onSaveError?.(); } }
   };
@@ -135,7 +138,9 @@ export function openStore(opt: StoreOptions): Store {
     state: st, report, flush,
     get pending() { return timer !== null; },
     stamp: (kind, id, on) => { st.ct[kind + ':' + id] = [now(), on ? 1 : 0]; },
+    discard: () => { discarded = true; if (timer) clearTimeout(timer); timer = null; },
     save: () => {
+      if (discarded) return;
       st._t = now();
       if (timer) clearTimeout(timer);
       timer = setTimeout(flush, opt.debounceMs ?? 250);

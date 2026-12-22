@@ -158,3 +158,18 @@ describe('renamed key: noor.v1 → rahl.v1, former key removed', () => {
     expect(st.state.page).toBe(5); expect(s.m.has(N)).toBe(false);
   });
 });
+
+describe('discard (before the user erases their data)', () => {
+  it('a pending save and any later save or flush write nothing', () => {
+    vi.useFakeTimers();
+    const mem = new Mem();
+    const s = openStore({ storage: mem, key: 'k', debounceMs: 50 });
+    s.state.page = 9; s.save();
+    s.discard();
+    mem.m.clear();
+    vi.advanceTimersByTime(100); s.save(); s.flush(); vi.advanceTimersByTime(100);
+    expect(mem.m.size).toBe(0);
+    expect(s.pending).toBe(false);
+    vi.useRealTimers();
+  });
+});

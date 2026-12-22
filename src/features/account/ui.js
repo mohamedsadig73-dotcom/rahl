@@ -4,6 +4,8 @@ import { $, $$, aText, ar, copy, esc, flush, ref, refTxt, sName, sanitize, save,
 import { streak } from '../home/ui';
 import { renderSync } from './sync-ui';
 import { openAyah } from '../mushaf/ui';
+import { eraseDevice } from './erase.js';
+import { syncStop } from './sync-ui';
 // ---------- ACCOUNT ----------
 let checks=[];
 function setChecks(c){checks=c}
@@ -23,5 +25,16 @@ $('#themeSeg').onclick=e=>{const b=e.target.closest('[data-t]');if(b){st.theme=b
 $('#bkCopy').onclick=()=>copy(JSON.stringify({rahl:1,date:today(),...st}));
 $('#bkShow').onclick=()=>{$('#bkBox').hidden=!$('#bkBox').hidden};
 $('#bkDo').onclick=()=>{try{const o=JSON.parse($('#bkTxt').value);if(!o.rahl&&!o.noor)throw 0;const clean=sanitize(o);if(!Object.keys(clean).length)throw 0;Object.assign(st,clean);save();flush();applyTheme();toast('تمت الاستعادة');renderAccount()}catch(e){toast('النص غير صالح')}};
+
+// ---------- erase this device's data (inline confirmation, no browser dialog) ----------
+const wipeOpen=(on)=>{$('#wipeBox').hidden=!on;$('#wipeAsk').setAttribute('aria-expanded',String(on));if(on)$('#wipeDo').focus()};
+$('#wipeAsk').onclick=()=>wipeOpen($('#wipeBox').hidden);
+$('#wipeNo').onclick=()=>{wipeOpen(false);$('#wipeAsk').focus()};
+$('#wipeDo').onclick=async()=>{const b=$('#wipeDo');b.disabled=true;b.textContent='جارٍ المسح…';syncStop();
+  const serverOk=await eraseDevice();
+  try{sessionStorage.setItem('rahl.erased',serverOk?'1':'notify')}catch(e){/* ignore */}
+  history.replaceState(null,'','#account');location.reload()};
+// after the reload: say what happened
+try{const e=sessionStorage.getItem('rahl.erased');if(e){sessionStorage.removeItem('rahl.erased');setTimeout(()=>e==='account'?toast('حُذف حسابك ومُسحت بياناتك من هذا الجهاز',4000):e==='1'?toast('مُسحت بياناتك من هذا الجهاز',3000):toast('مُسحت بياناتك من هذا الجهاز. تعذّر الوصول إلى خادم التنبيهات الآن؛ أُلغي الاشتراك، فيحذف الخادم بياناته عند أول محاولة إرسال.',6000),400)}}catch(e){/* ignore */}
 
 export { checks, setChecks, renderAccount, applyTheme };
