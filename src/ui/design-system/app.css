@@ -280,3 +280,4 @@ nav.tab a.on{color:var(--mid);background:var(--gold)}
 .adcredit{margin-top:10px;font-size:12px;opacity:.8;line-height:1.7}
 .adhanbar{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--card,#1d1a14);border:1px solid var(--gold,#c9a45c);box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .adhanbar[hidden]{display:none}
+.adhanbar .abtxt{display:flex;flex-direction:column;gap:2px;min-width:0}

@@ -9,6 +9,8 @@ import { streamSupported, createStream } from './stream';
 import { predict } from './plan';
 import { classifyPause, shouldResume, expired } from './resume';
 // ---------- AUDIO ----------
+// app icon for the media notification / lock screen (otherwise Android shows the browser's icon)
+const ARTWORK=[{src:new URL('icon-192.png',document.baseURI).href,sizes:'192x192',type:'image/png'},{src:new URL('icon-512.png',document.baseURI).href,sizes:'512x512',type:'image/png'}];
 const RECITERS=[['Alafasy_128kbps','مشاري راشد العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد (مرتل)'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي (مرتل)'],['MaherAlMuaiqly128kbps','ماهر المعيقلي'],['Abdurrahmaan_As-Sudais_192kbps','عبد الرحمن السديس'],['Saood_ash-Shuraym_128kbps','سعود الشريم'],['Ghamadi_40kbps','سعد الغامدي']];
 const AU='https://everyayah.com/data/';
 const ap=st.audio=Object.assign({rec:RECITERS[0][0],rep:1,rng:1,spd:1,bas:true,fol:true,cont:false},st.audio||{});
@@ -57,7 +59,7 @@ const A={repOv:0,retried:false,skips:0,cur:-1,from:0,to:0,playing:false,repLeft:
     $('#lQari').textContent=(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1]+((this.repOv||ap.rep)>1?` · تكرار ${(this.repOv||ap.rep)<0?'∞':ar(this.repOv||ap.rep)}`:'');
     const v=location.hash.slice(1)||'home';$('#mini').hidden=!on||v==='listen';
     $('#mTn').textContent=sName(r.s)+' · '+ar(r.n);$('#mTs').textContent=(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1];
-    if('mediaSession' in navigator&&on){try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+sName(r.s)+' — '+ar(r.n),artist:(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1],album:'رَحْل'})}catch(e){}}}
+    if('mediaSession' in navigator&&on){try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+sName(r.s)+' — '+ar(r.n),artist:(RECITERS.find(x=>x[0]===ap.rec)||RECITERS[0])[1],album:'رَحْل',artwork:ARTWORK})}catch(e){}}}
 };
 function hl(){$$('#stage .w.play').forEach(e=>e.classList.remove('play'));if(A.cur<0||A.inBas)return;
   const onM=$('#v-mushaf').classList.contains('on');
@@ -98,7 +100,9 @@ addEventListener('online',()=>tryResume('online'));
 au.addEventListener('timeupdate',()=>{$('#lProg').style.width=((STREAM&&STREAM.active())?STREAM.progress()*100:(au.duration?au.currentTime/au.duration*100:0))+'%';
   if(A.sleepAt&&Date.now()>=A.sleepAt){A.stop();toast('انتهى مؤقت النوم')}
   if(A.sleepAt){const m=Math.max(0,Math.ceil((A.sleepAt-Date.now())/60000));$('#slpLeft').textContent='يتوقف بعد '+ar(m)+' دقيقة'}});
-if('mediaSession' in navigator){const ms=navigator.mediaSession;try{ms.setActionHandler('play',()=>{if(A.cur<0||au.paused)A.toggle()});ms.setActionHandler('pause',()=>{if(!au.paused)A.toggle()});ms.setActionHandler('stop',()=>A.stop());ms.setActionHandler('nexttrack',()=>A.step(1));ms.setActionHandler('previoustrack',()=>A.step(-1))}catch(e){}}
+// lock-screen / notification controls for recitation (the adhan borrows them while it plays, then calls this again)
+function bindMediaSession(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;try{ms.setActionHandler('play',()=>{if(A.cur<0||au.paused)A.toggle()});ms.setActionHandler('pause',()=>{if(!au.paused)A.toggle()});ms.setActionHandler('stop',()=>A.stop());ms.setActionHandler('nexttrack',()=>A.step(1));ms.setActionHandler('previoustrack',()=>A.step(-1))}catch(e){}}
+bindMediaSession();
 $('#aPlay').onclick=()=>A.toggle();$('#mPP').onclick=()=>A.toggle();
 $('#aNext').onclick=()=>A.step(1);$('#aPrev').onclick=()=>A.step(-1);$('#mNx').onclick=()=>A.step(1);
 $('#mStop').onclick=()=>A.stop();$('#mT').onclick=()=>go('listen');
@@ -150,4 +154,4 @@ async function download(){const s=+$('#lSur').value,n=Q.S[s][3],base=Q.S[s][4];
     $('#dlProg').style.width=((ok+fail)/urls.length*100)+'%';$('#dlTxt').textContent=ar(ok)+' / '+ar(urls.length)}
   $('#dlBtn').disabled=false;toast(full?'امتلأت مساحة التخزين المتاحة للمتصفح — حُمّل جزء من السورة فقط':fail?'تعذّر تحميل '+ar(fail)+' ملفاً — تحقق من الاتصال':'حُمّلت السورة للاستماع دون اتصال');dlStatus()}
 
-export { audioMode, RECITERS, AU, ap, pad, aUrl, BASM_URL, au, au2, A, hl, pills, inf, listenInit, renderListen, setRange, ACACHE, dlStatus, download };
+export { bindMediaSession, ARTWORK, audioMode, RECITERS, AU, ap, pad, aUrl, BASM_URL, au, au2, A, hl, pills, inf, listenInit, renderListen, setRange, ACACHE, dlStatus, download };

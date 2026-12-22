@@ -5,7 +5,7 @@
 import { $, st, toast } from '../../app/context';
 import { ENV } from '../../app/env';
 import { PN, prTimes, ymdIn } from '../prayer';
-import { au } from '../audio/ui.js';
+import { au, bindMediaSession, ARTWORK } from '../audio/ui.js';
 import { ADHANS, ADHAN_KEYS, TAP_FRESH_MS, adhanFor, adhanUrl, byId, cleanAdhanPrefs, dueAdhan, neededIds } from './catalog';
 
 const AK = ENV.storageKey + '.adhan';
@@ -23,7 +23,7 @@ let now = null; // { kind: 'adhan'|'preview', id, prayer? }
 function bar() {
   let b = $('#adhanBar'); if (b) return b;
   b = document.createElement('div'); b.id = 'adhanBar'; b.className = 'adhanbar'; b.hidden = true; b.setAttribute('role', 'status');
-  b.innerHTML = '<div><b id="abTitle"></b><div class="tag" id="abSub"></div></div><button class="btn pri" id="abBtn"></button>';
+  b.innerHTML = '<div class="abtxt"><b id="abTitle"></b><span class="tag" id="abSub"></span></div><button class="btn pri" id="abBtn"></button>';
   document.body.appendChild(b);
   $('#abBtn').onclick = () => (A.paused && now ? start() : stop());
   return b;
@@ -36,13 +36,27 @@ function showBar(blocked) {
   $('#abBtn').textContent = blocked ? '▶ تشغيل الأذان' : '■ إيقاف';
 }
 const hideBar = () => { const b = $('#adhanBar'); if (b) b.hidden = true; };
+// Media notification / lock screen while the adhan plays: app icon, prayer and muezzin; controls act on the adhan.
+function mediaSession() {
+  if (!('mediaSession' in navigator) || !now) return; const ms = navigator.mediaSession;
+  try {
+    ms.metadata = new MediaMetadata({ title: now.kind === 'adhan' ? 'أذان ' + pname(now.prayer) : 'الأذان', artist: (byId(now.id) || {}).name || '', album: 'رَحْل', artwork: ARTWORK });
+    ms.setActionHandler('play', () => { if (now && A.paused) A.play().then(() => showBar(false)).catch(() => {}); });
+    ms.setActionHandler('pause', () => { A.pause(); showBar(true); });
+    ms.setActionHandler('stop', () => stop());
+    ms.setActionHandler('nexttrack', null); ms.setActionHandler('previoustrack', null);
+  } catch (e) { /* older browsers */ }
+}
+function releaseMedia() { try { if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) { /* */ } bindMediaSession(); }
+A.addEventListener('playing', () => { mediaSession(); try { navigator.mediaSession.playbackState = 'playing'; } catch (e) { /* */ } });
+A.addEventListener('pause', () => { try { if (now) navigator.mediaSession.playbackState = 'paused'; } catch (e) { /* */ } });
 async function start() {
   try { await A.play(); showBar(false); } catch (e) { showBar(true); } // autoplay blocked: one tap starts it
   renderAdhanCard();
 }
-function stop() { A.pause(); try { A.currentTime = 0; } catch (e) { /* not loaded */ } now = null; hideBar(); renderAdhanCard(); }
-A.addEventListener('ended', () => { now = null; hideBar(); renderAdhanCard(); });
-A.addEventListener('error', () => { if (!now) return; const k = now.kind; now = null; hideBar(); renderAdhanCard(); toast(k === 'preview' ? 'تعذّر تشغيل المعاينة — تحقّق من الاتصال' : 'تعذّر تشغيل الأذان — نزّله على الجهاز من صفحة الصلاة'); });
+function stop() { A.pause(); try { A.currentTime = 0; } catch (e) { /* not loaded */ } now = null; hideBar(); releaseMedia(); renderAdhanCard(); }
+A.addEventListener('ended', () => { now = null; hideBar(); releaseMedia(); renderAdhanCard(); });
+A.addEventListener('error', () => { if (!now) return; const k = now.kind; now = null; hideBar(); releaseMedia(); renderAdhanCard(); toast(k === 'preview' ? 'تعذّر تشغيل المعاينة — تحقّق من الاتصال' : 'تعذّر تشغيل الأذان — نزّله على الجهاز من صفحة الصلاة'); });
 
 function load(id, kind, prayer) { A.pause(); now = { kind, id, prayer }; A.src = adhanUrl(id); }
 /** Plays the adhan of `prayer` now (pausing any recitation). */
