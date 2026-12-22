@@ -16,7 +16,8 @@ function renderHifz(){
   $('#hList').innerHTML=h;
   let all=true;for(let i=s[4];i<s[4]+s[3];i++)if(!mem.has(i)){all=false;break}$('#hAll').textContent=all?'إلغاء تحديد السورة':'تحديد السورة كمحفوظة';
 }
-$('#hPractice').addEventListener('toggle',()=>{if($('#hPractice').open)renderHifz()});
+// opened before the Quran data has loaded (a quick tap while the app starts): the first render after loading builds the list
+$('#hPractice').addEventListener('toggle',()=>{if($('#hPractice').open&&Q)renderHifz()});
 $('#hSel').onchange=e=>{st.hSur=+e.target.value;save();renderHifz()};
 $('#hHide').onclick=()=>{st.hHide=!st.hHide;save();renderHifz()};
 $('#hAll').onclick=()=>{const s=Q.S[st.hSur],mem=new Set(st.mem);let all=true;for(let i=s[4];i<s[4]+s[3];i++)if(!mem.has(i))all=false;for(let i=s[4];i<s[4]+s[3];i++){all?mem.delete(i):mem.add(i);stamp('mem',i,!all)}st.mem=[...mem];save();renderHifz()};

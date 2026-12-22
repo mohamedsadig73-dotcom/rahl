@@ -122,6 +122,8 @@ jobs:
         run: python3 tests/adhan.py http://localhost:8772/
       - name: Privacy (no location in sync, rounded place for alerts, delete account, erase this device)
         run: python3 tests/privacy.py http://localhost:8772/
+      - name: Collapsible groups opened while loading (no error, content after load)
+        run: python3 tests/early_open.py http://localhost:8772/
       - name: Auto-resume after an interruption (call, network, headphones)
         run: python3 tests/resume.py http://localhost:8772/
       - name: Qibla compass (direction, short-way rotation, alignment, stop)
