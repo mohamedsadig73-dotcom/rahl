@@ -1,13 +1,19 @@
 name: CI and deploy
 
 # Tests run on every push and pull request.
-# Deploy publishes dist/ to the gh-pages branch. It never touches main, so the live site only changes
-# when GitHub Pages is set to serve gh-pages (Settings → Pages). Rollback: serve branch legacy-v1.
+# Deploy publishes dist/ to the gh-pages branch, which GitHub Pages serves. Rollback: serve branch legacy-v1.
+# A push never deploys. Production changes only when the owner starts this workflow by hand
+# (Actions → CI and deploy → Run workflow) on main, types DEPLOY, and every test passes first.
 on:
   push:
-    branches: [main, refactor/phase-1, 'staging/**']
+    branches: [main, refactor/phase-1, 'staging/**', 'hardening/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'اكتب DEPLOY لنشر هذا الإصدار للمستخدمين (Type DEPLOY to publish to production)'
+        required: true
+        default: ''
 
 permissions:
   contents: read
@@ -131,8 +137,10 @@ jobs:
 
   deploy:
     needs: [test, review]
-    # production: GitHub Pages serves gh-pages since 2026-12-15, so only main may deploy (merges need approval)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Production gate: manual run on main with the typed confirmation only. Pushes and PRs never deploy.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY'
+    # Optional second gate (a repository setting, not done here): create a "production" environment with
+    # required reviewers in Settings → Environments, then add `environment: production` to this job.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
