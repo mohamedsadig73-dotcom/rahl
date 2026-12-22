@@ -101,13 +101,14 @@ describe('schedule: same prayer times as the app', () => {
     const f = prTimes(adhan, kh, new Date(2026, 11, 21)).fajr!;
     expect(dueNow(adhan, kh, defaultPrefs(), new Date(f.getTime() + 1000)).map((x) => x.key)).toEqual(['2026-12-21:fajr:0']);
   });
-  it('messages', () => {
-    const at = t.dhuhr!;
-    expect(message({ key: '', prayer: 'dhuhr', name: 'الظهر', at, fire: at, before: 0 }, 'الدوحة', 'Asia/Qatar').title).toBe('حان الآن وقت صلاة الظهر');
-    expect(message({ key: '', prayer: 'asr', name: 'العصر', at, fire: at, before: 10 }, 'الدوحة', 'Asia/Qatar').title).toBe('صلاة العصر بعد ١٠ دقائق');
-    expect(message({ key: '', prayer: 'asr', name: 'العصر', at, fire: at, before: 15 }, 'الدوحة', 'Asia/Qatar').title).toBe('صلاة العصر بعد ١٥ دقيقة');
-    expect(message({ key: '', prayer: 'sunrise', name: 'الشروق', at, fire: at, before: 0 }, 'الدوحة', 'Asia/Qatar').title).toBe('حان وقت الشروق');
-    expect(message({ key: '', prayer: 'dhuhr', name: 'الظهر', at, fire: at, before: 0 }, 'الدوحة', 'Asia/Qatar').body).toMatch(/^الدوحة · /);
+  it('messages: title = prayer and time; body = what and where', () => {
+    const at = t.dhuhr!; const tm = new Intl.DateTimeFormat('ar-u-nu-arab', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Qatar' }).format(at);
+    const m0 = message({ key: '', prayer: 'dhuhr', name: 'الظهر', at, fire: at, before: 0 }, 'الدوحة', 'Asia/Qatar');
+    expect(m0.title).toBe('الظهر ' + tm); expect(m0.body).toBe('حان الآن وقت صلاة الظهر · الدوحة'); expect(m0.tag).toBe('rahl-dhuhr');
+    expect(message({ key: '', prayer: 'asr', name: 'العصر', at, fire: at, before: 10 }, 'الدوحة', 'Asia/Qatar').body).toBe('صلاة العصر بعد ١٠ دقائق · الدوحة');
+    expect(message({ key: '', prayer: 'asr', name: 'العصر', at, fire: at, before: 15 }, 'الدوحة', 'Asia/Qatar').body).toBe('صلاة العصر بعد ١٥ دقيقة · الدوحة');
+    expect(message({ key: '', prayer: 'sunrise', name: 'الشروق', at, fire: at, before: 0 }, 'الدوحة', 'Asia/Qatar').body).toBe('وقت الشروق · الدوحة');
+    expect(message({ key: '', prayer: 'dhuhr', name: 'الظهر', at, fire: at, before: 0 }, '', 'Asia/Qatar').body).toBe('حان الآن وقت صلاة الظهر');
   });
   it('cleanPrefs drops unknown keys and offsets', () => {
     expect(cleanPrefs({ fajr: { on: true, before: 7 }, evil: { on: true }, isha: { on: 'yes', before: 10 } })).toEqual({ fajr: { on: true, before: 0 }, isha: { on: false, before: 10 } });

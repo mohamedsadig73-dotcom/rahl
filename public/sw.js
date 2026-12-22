@@ -37,7 +37,7 @@ self.addEventListener('fetch',e=>{
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:e.data&&e.data.text()}}
   const base=self.registration.scope;
   e.waitUntil(self.registration.showNotification(d.title||'رَحْل',{body:d.body||'',tag:d.tag||'rahl',renotify:true,lang:'ar',dir:'rtl',
-    icon:base+'icon-192.png',badge:base+'icon-maskable-192.png',data:{url:d.url||base+'#prayer'}}))});
+    icon:base+'icon-192.png',badge:base+'badge-96.png',vibrate:[250,120,250],data:{url:d.url||base+'#prayer'}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const url=(e.notification.data&&e.notification.data.url)||self.registration.scope;
   e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws){if(w.url.startsWith(self.registration.scope)&&'focus' in w){w.navigate&&w.navigate(url).catch(()=>{});return w.focus()}}
     return clients.openWindow(url)}))});

@@ -64,9 +64,9 @@ async def main():
         rid = next((r['registrationId'] for r in regs if not r.get('isDeleted')), None)
         await cdp.send('ServiceWorker.deliverPushMessage', {'origin': origin, 'registrationId': rid, 'data': json.dumps({'title': 'حان الآن وقت صلاة الظهر', 'body': 'الدوحة · ١١:٣٠ ص', 'tag': 'rahl-dhuhr'})})
         await pg.wait_for_timeout(1200)
-        shown = await pg.evaluate("navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(ns=>ns.map(n=>[n.title,n.body,n.tag,n.dir,(n.data||{}).url]))")
+        shown = await pg.evaluate("navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(ns=>ns.map(n=>[n.title,n.body,n.tag,n.dir,(n.data||{}).url,n.badge]))")
         check('service worker shows the push as a notification (title, body, tag, RTL, opens the prayer page)', len(shown) == 1 and shown[0][0] == 'حان الآن وقت صلاة الظهر' and shown[0][1] == 'الدوحة · ١١:٣٠ ص'
-              and shown[0][2] == 'rahl-dhuhr' and shown[0][3] == 'rtl' and shown[0][4].endswith('#prayer'), shown)
+              and shown[0][2] == 'rahl-dhuhr' and shown[0][3] == 'rtl' and shown[0][4].endswith('#prayer') and shown[0][5].endswith('/badge-96.png'), shown)
         await pg.click('#nToggle'); await pg.wait_for_timeout(800)
         check('disable: removed on the server and unsubscribed', any(c[0] == 'rahl_notify_remove' and c[1].get('p_endpoint', '').endswith('TEST-ENDPOINT') for c in calls)
               and await pg.evaluate("window.__push.unsubscribed") == 1 and await pg.inner_text('#nState') == 'غير مفعّلة')

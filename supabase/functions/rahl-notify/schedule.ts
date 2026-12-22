@@ -39,10 +39,10 @@ export function dueNow(adhan: Adhan, p: PrayerSettings, prefs: Prefs, now: Date,
 const AR = (n: number) => new Intl.NumberFormat('ar-u-nu-arab').format(n);
 const mins = (n: number) => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? `${AR(n)} دقائق` : `${AR(n)} دقيقة`);
 
-/** The notification text. Sunrise is not a prayer, so it is worded as the time of sunrise. */
+/** The notification text, as prayer apps show it: title = prayer and its time; body = what it is, and the place. */
 export function message(d: Due, place: string, tz: string): { title: string; body: string; tag: string } {
   const time = new Intl.DateTimeFormat('ar-u-nu-arab', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d.at);
-  const what = d.prayer === 'sunrise' ? 'الشروق' : `صلاة ${d.name}`;
-  const title = d.before > 0 ? `${what} بعد ${mins(d.before)}` : d.prayer === 'sunrise' ? 'حان وقت الشروق' : `حان الآن وقت ${what}`;
-  return { title, body: `${place} · ${time}`, tag: `rahl-${d.prayer}` };
+  const sun = d.prayer === 'sunrise';
+  const what = d.before > 0 ? `${sun ? 'الشروق' : `صلاة ${d.name}`} بعد ${mins(d.before)}` : sun ? 'وقت الشروق' : `حان الآن وقت صلاة ${d.name}`;
+  return { title: `${d.name} ${time}`, body: place ? `${what} · ${place}` : what, tag: `rahl-${d.prayer}` };
 }
