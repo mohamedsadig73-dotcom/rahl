@@ -71,6 +71,16 @@ for _ in range(100):
     except urllib.error.HTTPError: break
     except Exception: time.sleep(0.3)
 try:
+    # CORS preflight exactly as a browser sends it before a JSON POST from the app's page
+    pre = urllib.request.Request('http://127.0.0.1:8000/', method='OPTIONS', headers={'Origin': 'https://mohamedsadig73-dotcom.github.io', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type'})
+    try:
+        with urllib.request.urlopen(pre, timeout=30) as x: pst, ph, pb = x.status, dict(x.headers), x.read()
+    except urllib.error.HTTPError as e: pst, ph, pb = e.code, dict(e.headers), e.read()
+    check('CORS preflight: 204, no body, allows the app origin, POST and content-type', pst == 204 and pb == b'' and ph.get('Access-Control-Allow-Origin') == 'https://mohamedsadig73-dotcom.github.io'
+          and 'POST' in ph.get('Access-Control-Allow-Methods', '') and 'content-type' in ph.get('Access-Control-Allow-Headers', ''), (pst, ph.get('Access-Control-Allow-Origin'), pb[:40]))
+    r0 = urllib.request.Request('http://127.0.0.1:8000/', data=b'{}', method='POST', headers={'Content-Type': 'application/json', 'Origin': 'https://mohamedsadig73-dotcom.github.io'})
+    with urllib.request.urlopen(r0, timeout=30) as x: ach = x.headers.get('Access-Control-Allow-Origin')
+    check('POST response carries the CORS header for the app origin', ach == 'https://mohamedsadig73-dotcom.github.io', ach)
     st, r = call()
     check('first call creates the VAPID key pair and returns only the public half', st == 200 and list(r) == ['vapid'] and len(r['vapid']) == 87 and DB['config']['vapid_private'] and DB['config']['vapid_private']['d'] not in json.dumps(r), r)
     pub = r['vapid']; call(); check('the key pair is kept (not regenerated)', DB['config']['vapid_public'] == pub)

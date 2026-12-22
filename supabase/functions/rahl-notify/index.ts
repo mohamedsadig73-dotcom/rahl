@@ -13,7 +13,8 @@ const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 async function rest(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 }
-const json = (x: unknown, status = 200, origin = '*') => new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'content-type, apikey, authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
+const cors = (origin: string) => ({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'content-type, apikey, authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '86400', Vary: 'Origin' });
+const json = (x: unknown, status = 200, origin = '*') => new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
 
 interface Row extends Subscription { id: string; place: string; lat: number; lng: number; tz: string; method: string; madhab: string; prefs: unknown; fails: number }
 interface Config { app_url: string; vapid_public: string | null; vapid_private: JsonWebKey | null; cron_key: string }
@@ -61,7 +62,7 @@ async function tick(c: Config & { vapid_public: string; vapid_private: JsonWebKe
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin') || '*';
-  if (req.method === 'OPTIONS') return json({}, 204, origin);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) }); // CORS preflight: a 204 must have no body
   if (req.method !== 'POST') return json({ error: 'method' }, 405, origin);
   const c = await config();
   if (req.headers.get('x-cron-key')) {
