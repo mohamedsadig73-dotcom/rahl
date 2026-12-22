@@ -24,7 +24,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 const put=(cache,req,res)=>{if(res&&res.ok)caches.open(cache).then(c=>c.put(req,res)).catch(()=>{});};
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url);
-  if(u.hostname==='everyayah.com'){e.respondWith(caches.open(AUDIO).then(c=>c.match(req.url)).then(r=>r||fetch(req)));return}
+  if(u.hostname==='everyayah.com'||u.hostname==='cdn.aladhan.com'){e.respondWith(caches.open(AUDIO).then(c=>c.match(req.url)).then(r=>r||fetch(req)));return}
   if(req.method!=='GET')return;
   if(req.mode==='navigate'){e.respondWith(fetch(req.url,{cache:'no-cache',credentials:'same-origin'}).then(r=>{if(!r.ok)return r;return r.clone().text().then(h=>{if(!refsOf(h).some(a=>!CORE.includes(a))){put(SHELL,'index.html',r.clone());return r}
     // page from another build (stale CDN, or a newer deploy this worker does not know yet): serve our own consistent copy
@@ -37,7 +37,11 @@ self.addEventListener('fetch',e=>{
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:e.data&&e.data.text()}}
   const base=self.registration.scope;
   e.waitUntil(self.registration.showNotification(d.title||'رَحْل',{body:d.body||'',tag:d.tag||'rahl',renotify:true,lang:'ar',dir:'rtl',
-    icon:base+'icon-192.png',badge:base+'badge-96.png',vibrate:[250,120,250],data:{url:d.url||base+'#prayer'}}))});
-self.addEventListener('notificationclick',e=>{e.notification.close();const url=(e.notification.data&&e.notification.data.url)||self.registration.scope;
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws){if(w.url.startsWith(self.registration.scope)&&'focus' in w){w.navigate&&w.navigate(url).catch(()=>{});return w.focus()}}
+    icon:base+'icon-192.png',badge:base+'badge-96.png',vibrate:[250,120,250],data:{url:d.url||base+'#prayer',adhan:d.adhan||null,t:Date.now()}}))});
+// Tapping an at-time prayer notification plays that prayer's adhan in the app: an open window gets a message, a new one gets ?adhan=&t=.
+self.addEventListener('notificationclick',e=>{e.notification.close();const nd=e.notification.data||{};let url=nd.url||self.registration.scope;
+  if(nd.adhan){const h=url.indexOf('#');url=(h<0?url:url.slice(0,h))+'?adhan='+encodeURIComponent(nd.adhan)+'&t='+nd.t+(h<0?'':url.slice(h))}
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws){if(w.url.startsWith(self.registration.scope)&&'focus' in w){
+      if(nd.adhan){w.postMessage({type:'rahl-adhan',prayer:nd.adhan,t:nd.t});return w.focus()}
+      w.navigate&&w.navigate(url).catch(()=>{});return w.focus()}}
     return clients.openWindow(url)}))});

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>رَحْل | Rahl</title>
 <meta name="claude:search" content="Rahl is a Quran reading app in Arabic with a 15-line Madinah-style mushaf page, surah and juz index, search, tafsir panels, a verse-by-verse recitation player, bookmarks, notes and a memorization tracker. It uses deep emerald, ivory and gold with Islamic geometric patterns. Also known as a digital mushaf or Quran reader.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: https://everyayah.com; connect-src 'self' https://everyayah.com https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: https://everyayah.com https://cdn.aladhan.com; connect-src 'self' https://everyayah.com https://cdn.aladhan.com https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#073D32">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -207,6 +207,18 @@
         <div class="nhead"><div><b id="nState"></b><div class="tag" id="nHint" style="line-height:1.7;margin-top:4px"></div></div><button class="btn pri" id="nToggle">تفعيل التنبيهات</button></div>
         <div id="nList" class="nlist"></div>
         <button class="btn" id="nTest" hidden style="margin-top:12px">إرسال تنبيه تجريبي</button>
+      </div>
+    </div>
+    <div class="sec" id="adhanSec"><h2>الأذان</h2>
+      <div class="ncard">
+        <label class="nsw adon"><input type="checkbox" id="adOn"><span>رفع الأذان كاملاً عند دخول الوقت</span></label>
+        <div class="tag" style="line-height:1.7;margin-top:4px">يُرفع والتطبيق مفتوح، وعند الضغط على تنبيه الصلاة.</div>
+        <div id="adBody" hidden>
+          <div class="adrow"><span>المؤذن</span><select id="adMain" aria-label="المؤذن"></select><button class="btn adp" id="adMainP" aria-label="استمع للأذان">▶</button></div>
+          <div class="adrow"><span>أذان الفجر</span><select id="adFajr" aria-label="مؤذن الفجر"></select><button class="btn adp" id="adFajrP" aria-label="استمع لأذان الفجر">▶</button></div>
+          <div class="tag" id="adState" style="margin-top:10px"></div>
+          <div class="tag adcredit">التسجيلات من مكتبة أذان Islamic Network (aladhan.com)، وحقوق كل تسجيل لمؤذنه.</div>
+        </div>
       </div>
     </div>
     <div class="sec"><h2>مواقيت الأيام القادمة</h2><div class="scroll"><table class="ptab" id="prTab"></table></div></div>

@@ -44,5 +44,5 @@ export function message(d: Due, place: string, tz: string): { title: string; bod
   const time = new Intl.DateTimeFormat('ar-u-nu-arab', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d.at);
   const sun = d.prayer === 'sunrise';
   const what = d.before > 0 ? `${sun ? 'الشروق' : `صلاة ${d.name}`} بعد ${mins(d.before)}` : sun ? 'وقت الشروق' : `حان الآن وقت صلاة ${d.name}`;
-  return { title: `${d.name} ${time}`, body: place ? `${what} · ${place}` : what, tag: `rahl-${d.prayer}` };
+  return { title: `${d.name} ${time}`, body: place ? `${what} · ${place}` : what, tag: `rahl-${d.prayer}`, ...(d.before === 0 && !sun ? { adhan: d.prayer } : {}) };
 }

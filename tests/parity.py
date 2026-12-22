@@ -37,8 +37,8 @@ async def scenario(b, base):
     # 1. every screen: visible text
     for v in ['home', 'mushaf', 'listen', 'hifz', 'account', 'prayer']:
         await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(500)
-        # #notifySec (prayer notifications, Dec 2026) is new: it has no counterpart in the old build; tests/notify_ui.py covers it
-        txt = await pg.evaluate(f"(()=>{{const e=document.getElementById('v-{v}'),n=e.querySelector('#notifySec');if(n)n.style.display='none';const t=e.innerText;if(n)n.style.display='';return t}})()")
+        # #notifySec / #adhanSec (prayer notifications and in-app adhan, Dec 2026) are new: it has no counterpart in the old build; tests/notify_ui.py covers it
+        txt = await pg.evaluate(f"(()=>{{const e=document.getElementById('v-{v}'),ns=[...e.querySelectorAll('#notifySec,#adhanSec')];ns.forEach(n=>n.style.display='none');const t=e.innerText;ns.forEach(n=>n.style.display='');return t}})()")
         out[f'screen:{v}'] = txt if v != 'account' else '\n'.join(l for l in txt.split('\n') if 'م.ب' not in l)
     # 2. mushaf: all 604 pages, page mode (rendered HTML of the lines) + flow mode sample
     await pg.evaluate("location.hash='mushaf'"); await pg.wait_for_timeout(300)

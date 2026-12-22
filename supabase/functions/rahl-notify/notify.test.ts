@@ -109,6 +109,10 @@ describe('schedule: same prayer times as the app', () => {
     expect(message({ key: '', prayer: 'asr', name: 'العصر', at, fire: at, before: 15 }, 'الدوحة', 'Asia/Qatar').body).toBe('صلاة العصر بعد ١٥ دقيقة · الدوحة');
     expect(message({ key: '', prayer: 'sunrise', name: 'الشروق', at, fire: at, before: 0 }, 'الدوحة', 'Asia/Qatar').body).toBe('وقت الشروق · الدوحة');
     expect(message({ key: '', prayer: 'dhuhr', name: 'الظهر', at, fire: at, before: 0 }, '', 'Asia/Qatar').body).toBe('حان الآن وقت صلاة الظهر');
+    // at-time prayer alerts carry the prayer so a tap plays its adhan; early alerts and sunrise do not
+    expect(m0.adhan).toBe('dhuhr');
+    expect(message({ key: '', prayer: 'asr', name: 'العصر', at, fire: at, before: 10 }, '', 'Asia/Qatar').adhan).toBeUndefined();
+    expect(message({ key: '', prayer: 'sunrise', name: 'الشروق', at, fire: at, before: 0 }, '', 'Asia/Qatar').adhan).toBeUndefined();
   });
   it('cleanPrefs drops unknown keys and offsets', () => {
     expect(cleanPrefs({ fajr: { on: true, before: 7 }, evil: { on: true }, isha: { on: 'yes', before: 10 } })).toEqual({ fajr: { on: true, before: 0 }, isha: { on: false, before: 10 } });

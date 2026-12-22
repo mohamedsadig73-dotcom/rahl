@@ -7,6 +7,8 @@ import { checks } from '../account/ui';
 import { A, audioMode } from '../audio/ui';
 import { sbc, sbUser } from '../account/sync-ui';
 import { notifyState } from '../prayer/notify.js';
+import { adhanState } from '../adhan/ui.js';
+import { byId, neededIds } from '../adhan/catalog';
 
 const FKEY = ENV.storageKey + '.field', LKEY = ENV.storageKey + '.audiolog';
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -144,6 +146,9 @@ async function collect() {
   { const n = notifyState(); const perm = { granted: 'مسموحة', denied: 'مرفوضة', default: 'لم تُطلب بعد', unsupported: 'غير مدعومة' }[n.permission] || n.permission;
     add('تنبيهات الصلاة', 'دعم المتصفح والإذن', n.supported, n.supported ? 'مدعومة · الإذن: ' + perm : 'غير مدعومة في هذا المتصفح');
     add('تنبيهات الصلاة', 'الاشتراك', true, n.on ? 'مفعّلة · ' + n.endpointHost + (n.synced ? ' · الإعدادات مُرسلة' : ' · بانتظار إرسال الإعدادات') : 'غير مفعّلة'); }
+  { const a = adhanState(), need = neededIds(a);
+    add('الأذان', 'رفع الأذان داخل التطبيق', true, a.on ? 'مفعّل · ' + (byId(a.main) || {}).name + (a.fajr !== 'same' ? ' · الفجر: ' + (byId(a.fajr) || {}).name : '') : 'غير مفعّل');
+    if (a.on) add('الأذان', 'النسخة على الجهاز', a.offline.length === need.length, a.offline.length === need.length ? 'محفوظ ✓' : 'غير محفوظ بعد (' + a.offline.length + '/' + need.length + ')'); }
   add('Supabase', 'المشروع', true, ENV.supabase.url.replace('https://', '').split('.')[0] + (STAGE === 'staging' ? ' (تجريبي)' : ''));
   add('Supabase', 'الاتصال بالخادم', health.startsWith('متاح'), health);
   add('Supabase', 'مكتبة المزامنة', !!sbc, sbc ? 'محمّلة' : 'غير محمّلة');

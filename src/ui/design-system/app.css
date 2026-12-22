@@ -270,3 +270,13 @@ nav.tab a.on{color:var(--mid);background:var(--gold)}
 .ntime{font-family:Inter,'IBM Plex Sans Arabic',sans-serif;color:var(--mute);font-size:14px}
 .nrow select{min-height:40px}
 .nrow select:disabled{opacity:.45}
+/* adhan */
+#adhanSec [hidden]{display:none}
+.adon{font-weight:600}
+.adrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:12px}
+.adrow span{min-width:70px}
+.adrow select{min-width:0}
+.adp{min-width:44px;padding-inline:0;justify-content:center}
+.adcredit{margin-top:10px;font-size:12px;opacity:.8;line-height:1.7}
+.adhanbar{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--card,#1d1a14);border:1px solid var(--gold,#c9a45c);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.adhanbar[hidden]{display:none}

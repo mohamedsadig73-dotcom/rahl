@@ -110,6 +110,8 @@ jobs:
           npm i --no-save deno@2
           (cd supabase/functions/rahl-notify && ../../../node_modules/.bin/deno check index.ts)
           python3 tests/notify_fn.py node_modules/.bin/deno
+      - name: In-app adhan (offline copy, preview, prayer time, notification tap)
+        run: python3 tests/adhan.py http://localhost:8772/
       - name: Auto-resume after an interruption (call, network, headphones)
         run: python3 tests/resume.py http://localhost:8772/
       - name: Qibla compass (direction, short-way rotation, alignment, stop)

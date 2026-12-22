@@ -4,6 +4,7 @@ import { $, $$, Q, ar, esc, save, st, toast } from '../../app/context';
 import { CITIES, METHODS, PN, TZM, defaultPrayer, headingOf, nextPrayer as nextPrayerL, prTimes as prTimesL, qibla as qiblaL, qiblaTurn, ymdIn, smoothHeading, unwrap, screenHeading, QIBLA_TOLERANCE, POOR_ACCURACY } from './';
 import { go } from '../../app/router';
 import { initNotify, renderNotify, notifyResync } from './notify.js';
+import { initAdhan } from '../adhan/ui.js';
 // ---------- PRAYER TIMES & QIBLA ----------
 // CITIES, METHODS, TZM: features/prayer
 st.pr=Object.assign(defaultPrayer(),st.pr||{});
@@ -71,5 +72,5 @@ $('#qCompass').onclick=async()=>{if(compassOn){compassStop();return}try{if(typeo
 $('#prayCard').onclick=()=>go('prayer');$('#qBtn').onclick=()=>{go('prayer');setTimeout(()=>$('#qibla').scrollIntoView({block:'start'}),80)};
 setInterval(()=>{const v=location.hash.slice(1)||'home';if(v==='home'&&Q)renderPrayCard();if(v==='prayer'&&Q)renderPrayer()},30000);
 
-initNotify();
+initNotify();initAdhan();
 export { hasAdhan, prTimes, tfmt, nextPrayer, leftTxt, renderPrayCard, qibInit, renderPrayer, setCity, compassOn, qibDeg, onOrient };
