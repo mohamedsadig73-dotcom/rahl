@@ -6,7 +6,7 @@ name: CI and deploy
 # (Actions → CI and deploy → Run workflow) on main, types DEPLOY, and every test passes first.
 on:
   push:
-    branches: [main, refactor/phase-1, 'staging/**', 'hardening/**']
+    branches: [main, refactor/phase-1, 'staging/**', 'hardening/**', 'design/**']
   pull_request:
   workflow_dispatch:
     inputs:
