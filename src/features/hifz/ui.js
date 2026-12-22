@@ -9,11 +9,14 @@ function renderHifz(){
   $('#hSur').textContent=ar(Q.S.filter(s=>{for(let i=s[4];i<s[4]+s[3];i++)if(!mem.has(i))return false;return true}).length);
   $('#juzg').innerHTML=Q.j.map((w,k)=>{const a0=W2A[w],a1=k<29?W2A[Q.j[k+1]]:nA;let c=0;for(let i=a0;i<a1;i++)if(mem.has(i))c++;const p=Math.round(c/(a1-a0)*100);return `<span style="--p:${p}" class="${p>55?'hi':''}" title="الجزء ${k+1}: ${p}%">${k+1}</span>`}).join('');
   const sel=$('#hSel');if(!sel.options.length)sel.innerHTML=Q.S.map((s,k)=>`<option value="${k}">${ar(k+1)}. ${esc(s[0])}</option>`).join('');
-  sel.value=st.hSur;$('#hHide').classList.toggle('on',st.hHide);
-  const s=Q.S[st.hSur];let h='';for(let i=s[4];i<s[4]+s[3];i++){const d=mem.has(i);h+=`<div class="ay ${st.hHide&&!d?'hide':''} ${d?'done':''}" data-a="${i}"><div class="q">${esc(aText(i))} <span class="am">${mark(i-s[4]+1)}</span></div><div class="row"><span class="tag">الآية ${ar(i-s[4]+1)}</span><span class="row"><button class="tog" data-h="rev">${st.hHide?'اكشف':'أخفِ'}</button><button class="tog ${d?'on':''}" data-h="mem">${d?'محفوظة ✓':'حفظتها'}</button></span></div></div>`}
+  sel.value=st.hSur;$('#hHide').classList.toggle('on',st.hHide);$('#hPracSum').textContent='سورة '+Q.S[st.hSur][0];
+  const s=Q.S[st.hSur];
+  if(!$('#hPractice').open){$('#hList').innerHTML='';return}
+  let h='';for(let i=s[4];i<s[4]+s[3];i++){const d=mem.has(i);h+=`<div class="ay ${st.hHide&&!d?'hide':''} ${d?'done':''}" data-a="${i}"><div class="q">${esc(aText(i))} <span class="am">${mark(i-s[4]+1)}</span></div><div class="row"><span class="tag">الآية ${ar(i-s[4]+1)}</span><span class="row"><button class="tog" data-h="rev">${st.hHide?'اكشف':'أخفِ'}</button><button class="tog ${d?'on':''}" data-h="mem">${d?'محفوظة ✓':'حفظتها'}</button></span></div></div>`}
   $('#hList').innerHTML=h;
   let all=true;for(let i=s[4];i<s[4]+s[3];i++)if(!mem.has(i)){all=false;break}$('#hAll').textContent=all?'إلغاء تحديد السورة':'تحديد السورة كمحفوظة';
 }
+$('#hPractice').addEventListener('toggle',()=>{if($('#hPractice').open)renderHifz()});
 $('#hSel').onchange=e=>{st.hSur=+e.target.value;save();renderHifz()};
 $('#hHide').onclick=()=>{st.hHide=!st.hHide;save();renderHifz()};
 $('#hAll').onclick=()=>{const s=Q.S[st.hSur],mem=new Set(st.mem);let all=true;for(let i=s[4];i<s[4]+s[3];i++)if(!mem.has(i))all=false;for(let i=s[4];i<s[4]+s[3];i++){all?mem.delete(i):mem.add(i);stamp('mem',i,!all)}st.mem=[...mem];save();renderHifz()};

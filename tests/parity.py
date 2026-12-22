@@ -17,6 +17,9 @@ async def page_for(b, base, state):
     async def au(route): await route.fulfill(status=200, body=TONE, headers={'Content-Type': 'audio/mpeg', 'Access-Control-Allow-Origin': '*'})
     await ctx.route('https://everyayah.com/**', au)
     await ctx.route('https://fonts.googleapis.com/**', lambda r: r.abort()); await ctx.route('https://fonts.gstatic.com/**', lambda r: r.abort())
+    # the new build keeps secondary settings in collapsible groups (details.more): open them on every load, as a user
+    # would before using them, so the same controls are exercised and compared in both builds
+    await ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('details.more').forEach(d=>{d.open=true}))")
     pg = await ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     await pg.goto(base + '#home'); await pg.wait_for_function("!document.getElementById('load')", timeout=30000)
@@ -37,6 +40,8 @@ async def scenario(b, base):
     # 1. every screen: visible text
     for v in ['home', 'mushaf', 'listen', 'hifz', 'account', 'prayer']:
         await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(500)
+        # the new build keeps secondary settings in collapsible groups: open them so their content is compared too
+        await pg.evaluate("document.querySelectorAll('details.more').forEach(d=>{d.open=true})"); await pg.wait_for_timeout(150)
         # #notifySec / #adhanSec (prayer notifications and in-app adhan, Dec 2026) are new: it has no counterpart in the old build; tests/notify_ui.py covers it
         # #privSec (privacy and erasing data, 22 Dec 2026) is new too; tests/privacy.py covers it
         txt = await pg.evaluate(f"(()=>{{const e=document.getElementById('v-{v}'),ns=[...e.querySelectorAll('#notifySec,#adhanSec,#privSec')];ns.forEach(n=>n.style.display='none');const t=e.innerText;ns.forEach(n=>n.style.display='');return t}})()")
@@ -132,6 +137,24 @@ async def main():
             for a_, b_ in reps:
                 assert a_ in fo[k], f'intended change not found in old {k}: {a_[:40]}'
                 fo[k] = fo[k].replace(a_, b_)
+    # Simplified layout (22 Dec 2026): the home tiles that repeated the bottom bar are gone, sections were reordered, and
+    # secondary settings moved into collapsible groups with a title line. On these screens the lines are compared as a
+    # multiset (order free) after removing exactly these lines; each listed line must be present, so anything else that
+    # appears, disappears or changes still fails.
+    TILES = ['اقرأ', 'المصحف بصفحاته', 'استمع', '٨ قرّاء، آية بآية', 'احفظ', 'تتبّع وراجع', 'ابن كثير · السعدي · الميسر']
+    LAYOUT = {  # key: (lines only in the old build, lines only in the new build)
+        'screen:home': (TILES, []), 'home:after': (TILES, []),
+        'screen:listen': ([], ['خيارات التلاوة', 'التكرار، السرعة، مؤقت النوم، التحميل']),
+        'screen:prayer': ([], ['طريقة الحساب والمذهب', 'قطر · العصر: الجمهور', '٣٠ يوماً']),
+        'screen:hifz': ([], ['تدريب حرّ على سورة', 'سورة ' + json.load(open(os.path.join(os.path.dirname(__file__), '..', 'public', 'quran.json')))['S'][113][0]]),
+        'screen:account': ([], ['عن النص والمصادر', 'سلامة النص ومصادر التفسير والتلاوة']),
+    }
+    for k, (gone, added) in LAYOUT.items():
+        if not (isinstance(fo.get(k), str) and isinstance(fn.get(k), str)): continue
+        lo, ln = fo[k].split('\n'), fn[k].split('\n')
+        for x in gone: assert x in lo, f'{k}: expected removed line not in old build: {x}'; lo.remove(x)
+        for x in added: assert x in ln, f'{k}: expected new line not in new build: {x}'; ln.remove(x)
+        if sorted(lo) == sorted(ln): fo[k] = fn[k]  # same content, new layout
     rows = []
     for k in sorted(set(fo) | set(fn)):
         same = fo.get(k) == fn.get(k)

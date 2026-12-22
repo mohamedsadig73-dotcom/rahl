@@ -47,23 +47,8 @@
   </div>
 
     <div class="wrap">
-    <div class="quick">
-      <button class="qk" data-go="mushaf"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5Z"/><path d="M12 6v13.5"/></svg></span><span><b>اقرأ</b><small>المصحف بصفحاته</small></span></button>
-      <button class="qk" data-go="listen"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg></span><span><b>استمع</b><small>٨ قرّاء، آية بآية</small></span></button>
-      <button class="qk" data-go="hifz"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span><span><b>احفظ</b><small>تتبّع وراجع</small></span></button>
-      <button class="qk" id="tafsirQk"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></svg></span><span><b>التفسير</b><small>ابن كثير · السعدي · الميسر</small></span></button>
-    </div>
     <button class="pcard" id="prayCard" aria-label="مواقيت الصلاة"><div class="nx"><small id="pcLbl">الصلاة القادمة</small><b id="pcName">—</b><em id="pcLeft"></em></div><div class="prow" id="pcRow"></div></button>
     <div class="grid">
-      <div class="card daily">
-        <h2>آية اليوم <span class="tag" id="dailyDate"></span></h2>
-        <p class="q" id="dailyText"></p>
-        <div class="ref" id="dailyRef"></div>
-        <div class="row" style="justify-content:center;margin-top:14px">
-          <button class="btn pri" id="dailyOpen">افتحها في المصحف</button>
-          <button class="btn" id="dailyCopy">نسخ</button>
-        </div>
-      </div>
       <div class="card">
         <h2>وِردُ اليوم <span class="tag" id="streak"></span></h2>
         <div class="goal">
@@ -74,12 +59,22 @@
             <div style="font-size:13px;color:var(--mute);margin-top:8px">تُحتسب الصفحة بعد بقائك عليها بضع ثوانٍ.</div>
           </div>
         </div>
-        <h2 style="margin-top:20px">آخر ما قرأت</h2>
-        <div class="chips" id="recent"></div>
+        <div id="recentBox" hidden><h2 style="margin-top:20px">آخر ما قرأت</h2>
+        <div class="chips" id="recent"></div></div>
         <div id="khBox"></div>
         <div class="short">
           <button id="khBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5Z"/><path d="M8 10h2M14 10h2"/></svg><span id="khBtnT">خطة ختمة</span></button>
+          <button id="tafsirQk"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></svg><span>التفسير</span></button>
           <button id="qBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg><span>اتجاه القبلة</span></button>
+        </div>
+      </div>
+      <div class="card daily">
+        <h2>آية اليوم <span class="tag" id="dailyDate"></span></h2>
+        <p class="q" id="dailyText"></p>
+        <div class="ref" id="dailyRef"></div>
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <button class="btn pri" id="dailyOpen">افتحها في المصحف</button>
+          <button class="btn" id="dailyCopy">نسخ</button>
         </div>
       </div>
     </div>
@@ -133,16 +128,18 @@
           <div class="row" style="margin-top:8px"><span class="tag" style="color:#9FB0A8">من الآية</span><input id="lFrom" type="number" min="1" style="width:84px"><span class="tag" style="color:#9FB0A8">إلى</span><input id="lTo" type="number" min="1" style="width:84px"></div>
         </div>
         <div class="opt"><label for="lRec">القارئ</label><div class="row"><select id="lRec"></select></div></div>
-        <div class="opt"><label>تكرار كل آية</label><div class="pills" id="pRep"></div></div>
-        <div class="opt"><label>تكرار المقطع كاملاً</label><div class="pills" id="pRng"></div></div>
-        <div class="opt"><label>السرعة</label><div class="pills" id="pSpd"></div></div>
-        <div class="opt"><label>مؤقت النوم</label><div class="pills" id="pSlp"></div><div class="tag" id="slpLeft" style="color:#9FB0A8;margin-top:6px"></div></div>
-        <div class="opt"><label>خيارات</label>
+        <details class="opt more" id="lMore"><summary><span>خيارات التلاوة</span><small id="lMoreSum">التكرار، السرعة، مؤقت النوم، التحميل</small></summary>
+        <div class="sub"><label>تكرار كل آية</label><div class="pills" id="pRep"></div></div>
+        <div class="sub"><label>تكرار المقطع كاملاً</label><div class="pills" id="pRng"></div></div>
+        <div class="sub"><label>السرعة</label><div class="pills" id="pSpd"></div></div>
+        <div class="sub"><label>مؤقت النوم</label><div class="pills" id="pSlp"></div><div class="tag" id="slpLeft" style="color:#9FB0A8;margin-top:6px"></div></div>
+        <div class="sub"><label>خيارات</label>
           <div class="pills"><button id="oBas">البسملة قبل السورة</button><button id="oFol">متابعة الصفحة في المصحف</button><button id="oCont">الانتقال للسورة التالية</button></div>
         </div>
-        <div class="opt"><label>الاستماع دون اتصال</label>
+        <div class="sub"><label>الاستماع دون اتصال</label>
           <div class="dl"><button class="btn" id="dlBtn">تحميل السورة</button><div class="prog"><i id="dlProg"></i></div><span class="tag" id="dlTxt" style="color:#9FB0A8"></span></div>
         </div>
+        </details>
         <p class="tag" style="color:#9FB0A8;margin:0">الملفات الصوتية من موقع EveryAyah.com (تلاوات مرتلة آية بآية). <a href="https://everyayah.com/" style="color:var(--gold)">everyayah.com</a></p>
       </div>
     </div>
@@ -162,12 +159,14 @@
     <div class="card" id="hPlan" style="margin-top:18px"></div>
     <h2 style="font-size:17px;margin-top:22px">التقدم حسب الجزء</h2>
     <div class="juzg" id="juzg"></div>
+    <details class="sec more" id="hPractice"><summary><span>تدريب حرّ على سورة</span><small id="hPracSum"></small></summary>
     <div class="hbar">
       <select id="hSel" aria-label="اختر السورة"></select>
       <button class="tog on" id="hHide">إخفاء النص</button>
       <button class="tog" id="hAll">تحديد الكل كمحفوظ</button>
     </div>
     <div id="hList"></div>
+    </details>
   </div>
 </section>
 
@@ -182,11 +181,13 @@
       <button class="btn pri" id="prGps">استخدم موقعي الحالي</button>
       <select id="prCity" aria-label="المدينة" style="min-height:44px"></select>
     </div>
+    <details class="more pmore" id="prMore"><summary><span>طريقة الحساب والمذهب</span><small id="prMoreSum"></small></summary>
     <div class="row" style="margin-top:10px">
       <select id="prMethod" aria-label="طريقة الحساب" style="min-height:44px;flex:1"></select>
       <div class="seg" id="prMadhab"><button data-m="Shafi">العصر: الجمهور</button><button data-m="Hanafi">الحنفي</button></div>
     </div>
     <p class="tag" style="margin-top:8px;line-height:1.7">تُحسب المواقيت فلكياً بمكتبة adhan المفتوحة المصدر. قد تختلف دقيقة أو دقيقتين عن التقويم الرسمي لبلدك؛ ويُعتمد التقويم الرسمي عند الاختلاف، ولا سيما عشاء رمضان.</p>
+    </details>
     <div class="sec card" id="qibla"><h2>اتجاه القبلة</h2>
       <div class="qib" style="margin-top:12px">
         <div class="dial" id="dial"><div class="fix" aria-hidden="true"></div><div class="rose" id="rose"><svg viewBox="0 0 200 200" aria-hidden="true">
@@ -222,7 +223,7 @@
         </div>
       </div>
     </div>
-    <div class="sec"><h2>مواقيت الأيام القادمة</h2><div class="scroll"><table class="ptab" id="prTab"></table></div></div>
+    <details class="sec more" id="prDays"><summary><span>مواقيت الأيام القادمة</span><small>٣٠ يوماً</small></summary><div class="scroll"><table class="ptab" id="prTab"></table></div></details>
   </div>
 </section>
 
@@ -244,20 +245,23 @@
       <div><b id="aDays">٠</b><small>يوم قراءة</small></div>
       <div><b id="aStreak">٠</b><small>أيام متتالية</small></div>
     </div>
-    <div class="sec"><h2>الإشارات المرجعية</h2><div id="aBm"></div></div>
-    <div class="sec"><h2>الآيات المفضلة</h2><div id="aFav"></div></div>
-    <div class="sec"><h2>ملاحظاتي</h2><div id="aNotes"></div></div>
+    <div class="sec" id="aBmSec"><h2>الإشارات المرجعية</h2><div id="aBm"></div></div>
+    <div class="sec" id="aFavSec"><h2>الآيات المفضلة</h2><div id="aFav"></div></div>
+    <div class="sec" id="aNotesSec"><h2>ملاحظاتي</h2><div id="aNotes"></div></div>
+    <p class="empty sec" id="aEmpty" hidden>إشاراتك ومفضلتك وملاحظاتك تظهر هنا. اضغط على أي آية في المصحف لتضيفها.</p>
     <div class="sec"><h2>المظهر</h2>
       <div class="row"><div class="seg" id="themeSeg"><button data-t="auto">تلقائي</button><button data-t="light">فاتح</button><button data-t="dark">داكن</button></div></div>
     </div>
     <div class="sec card"><h2>المزامنة بين الأجهزة</h2><div id="syncBox"></div></div>
-    <div class="sec card"><h2>سلامة النص القرآني</h2>
+    <details class="sec card more" id="aAbout"><summary><span>عن النص والمصادر</span><small>سلامة النص ومصادر التفسير والتلاوة</small></summary>
+    <div class="sub"><h3>سلامة النص القرآني</h3>
       <div class="check" id="checks"></div>
       <p style="font-size:14px;color:var(--mute);margin:14px 0 0">المصدر: نص «الرسم العثماني — رواية حفص» الإصدار 3.0 من مجمع الملك فهد لطباعة المصحف الشريف، عبر مجموعة بيانات quran.ws (CC BY 4.0)، مع خط KFGQPC HAFS Uthmanic Script الصادر عن المجمع. قوبل النص آيةً آيةً بنسخة المجمع المنشورة في موسوعة القرآن الكريم (QuranEnc): لا اختلاف في أي حرف أو حركة، والفروق الـ١٧ ترميزية فقط (علامة السجدة، وموضع همزة «فَٱدَّٰرَٰءۡتُمۡ»، والسين الصغيرة في «ٱلۡمُصَۣيۡطِرُونَ»). حدود الصفحات والأجزاء وفق بيانات المجمع (طبعة ١٤٤١هـ).</p>
     </div>
-    <div class="sec card"><h2>المصادر</h2>
+    <div class="sub"><h3>المصادر</h3>
       <p style="font-size:14px;color:var(--mute);margin:0;line-height:1.9">• <b>التفاسير:</b> ابن كثير، والسعدي، والتفسير الميسر (مجمع الملك فهد) — من المكتبة القرآنية الشاملة QUL لـ Tarteel عبر مستودع tafsir_api، تُعرض نصوصها كما وردت دون تعديل أو توليد.<br>• <b>التلاوات:</b> ملفات آية بآية من EveryAyah.com لقرّاء معروفين.<br>• لا يولّد التطبيق أي تفسير أو حديث أو فتوى بالذكاء الاصطناعي.</p>
     </div>
+    </details>
     <div class="sec"><h2>نسخة احتياطية</h2>
       <div class="row"><button class="btn" id="bkCopy">نسخ بياناتي</button><button class="btn" id="bkShow">استعادة من نسخة</button></div>
       <div id="bkBox" hidden style="margin-top:10px"><textarea id="bkTxt" placeholder="الصق نص النسخة الاحتياطية هنا"></textarea><button class="btn pri" id="bkDo" style="margin-top:8px">استعادة</button></div>

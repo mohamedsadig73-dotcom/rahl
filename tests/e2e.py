@@ -37,6 +37,8 @@ async def boot(pg, hash='home', state=None):
         await pg.wait_for_timeout(400)  # let the app's own pending save (250 ms debounce) land first
         await pg.evaluate("s=>localStorage.setItem('rahl.v1',JSON.stringify(s))", state); await pg.reload()
     await pg.wait_for_function("!document.getElementById('load')", timeout=20000)
+    # secondary settings sit in collapsible groups (details.more); open them as a user would before using them
+    await pg.evaluate("document.querySelectorAll('details.more').forEach(d=>{d.open=true})"); await pg.wait_for_timeout(50)
 
 async def main():
     async with async_playwright() as p:

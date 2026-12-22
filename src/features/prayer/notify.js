@@ -112,7 +112,7 @@ export function renderNotify() {
   $('#nTest').hidden = !N.on;
   let t = null; try { t = prTimesL(adhan, st.pr, ymdIn(st.pr.tz)); } catch (e) { /* adhan missing */ }
   const fmt = (d) => new Intl.DateTimeFormat('ar-u-nu-arab', { hour: 'numeric', minute: '2-digit', timeZone: st.pr.tz }).format(d);
-  const L = $('#nList'); L.hidden = false;
+  const L = $('#nList'); L.hidden = !N.on; // the per-prayer choices appear once alerts are on: before that they are noise
   L.innerHTML = KEYS.map((k) => { const p = N.prefs[k], nm = (PN.find((x) => x[0] === k) || [k, k])[1];
     return `<div class="nrow${p.on ? '' : ' off'}"><label class="nsw"><input type="checkbox" data-k="${k}"${p.on ? ' checked' : ''}><span>${nm}</span></label>`
       + `<span class="ntime">${t && t[k] ? fmt(t[k]) : ''}</span><select data-k="${k}" aria-label="موعد تنبيه ${nm}"${p.on ? '' : ' disabled'}>${BEFORE.map((b) => `<option value="${b}"${b === p.before ? ' selected' : ''}>${OPT(b)}</option>`).join('')}</select></div>`; }).join('');

@@ -15,6 +15,9 @@ function renderAccount(){
   $('#aBm').innerHTML=lst(st.bm,'لا توجد إشارات بعد — اضغط على أي آية ثم «إشارة».');
   $('#aFav').innerHTML=lst(st.fav,'أضف آياتك المفضلة من قائمة الآية في المصحف.');
   const nk=Object.keys(st.notes).map(Number);$('#aNotes').innerHTML=nk.length?nk.sort((a,b)=>a-b).map(i=>`<button class="li" data-a="${i}" style="flex-direction:column;align-items:stretch"><small>${esc(refTxt(i))}</small><span style="font-size:15px;white-space:pre-wrap">${esc(st.notes[i])}</span></button>`).join(''):'<p class="empty">لا ملاحظات بعد.</p>';
+  // empty lists: one short line instead of three empty headings
+  const nb=st.bm.length,nf=st.fav.length,nn=nk.length;
+  $('#aBmSec').hidden=!nb;$('#aFavSec').hidden=!nf;$('#aNotesSec').hidden=!nn;$('#aEmpty').hidden=!!(nb||nf||nn);
   $$('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===st.theme));
   renderSync();
   $('#checks').innerHTML=checks.map(c=>`<span class="${c[2]?'ok':'bad'}">${c[2]?'✓':'✗'}</span><span>${c[0]}</span><span>${c[1]}</span>`).join('');

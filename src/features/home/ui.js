@@ -5,8 +5,8 @@ import { $, $$, Q, QX, aText, ar, copy, esc, juzOfW, mark, ref, refTxt, sName, s
 import { khStat, renderKh } from '../khatmah/ui';
 import { renderPrayCard } from '../prayer/ui';
 import { go } from '../../app/router';
-import { openTafsir } from '../tafsir/ui';
 import { openAyah, openSurah } from '../mushaf/ui';
+import { openTafsir } from '../tafsir/ui';
 // ---------- HOME ----------
 // DAILY: features/mushaf
 const dailyIdx=()=>dailyIdxL(QX);
@@ -29,7 +29,9 @@ function renderHome(){
   $('#ringArc').style.strokeDashoffset=326.7*(1-Math.min(1,done/g));
   const sk=streak();$('#streak').textContent=sk?ar(sk)+' أيام متتالية':'ابدأ سلسلتك اليوم';
   renderPrayCard();renderKh();
-  $('#recent').innerHTML=st.recent.length?st.recent.map(s=>`<button class="chip" data-s="${s}">${esc(sName(s))}</button>`).join(''):'<div class="empty">لم تقرأ بعد — ابدأ من «اقرأ».</div>';
+  // shown only when there is something to show: «تابع القراءة» above already covers a first visit
+  $('#recentBox').hidden=!st.recent.length;
+  $('#recent').innerHTML=st.recent.map(s=>`<button class="chip" data-s="${s}">${esc(sName(s))}</button>`).join('');
 }
 $('#contBtn').onclick=()=>go('mushaf');
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));

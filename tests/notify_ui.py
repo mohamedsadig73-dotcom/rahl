@@ -34,7 +34,7 @@ async def main():
         await pg.goto(BASE + '#prayer'); await pg.wait_for_function("!document.getElementById('load')", timeout=20000)
         await pg.wait_for_function("navigator.serviceWorker.controller", timeout=20000)
         await pg.reload(); await pg.wait_for_function("!document.getElementById('load')"); await pg.wait_for_timeout(500)
-        check('card: off by default, six rows with today\'s times', (await pg.inner_text('#nState')) == 'غير مفعّلة' and await pg.evaluate("document.querySelectorAll('#nList .nrow').length") == 6
+        check('card: off by default, six rows with today\'s times, list hidden until enabled', (await pg.inner_text('#nState')) == 'غير مفعّلة' and await pg.is_hidden('#nList') and await pg.evaluate("document.querySelectorAll('#nList .nrow').length") == 6
               and await pg.evaluate("[...document.querySelectorAll('#nList .ntime')].filter(e=>e.textContent).length") == 6)
         check('test button hidden while off', not await pg.is_visible('#nTest'))
         check('sunrise is off by default, the five prayers on', await pg.evaluate("[...document.querySelectorAll('#nList input')].map(i=>i.dataset.k+':'+i.checked).join()") == 'fajr:true,sunrise:false,dhuhr:true,asr:true,maghrib:true,isha:true')

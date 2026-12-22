@@ -26,6 +26,7 @@ function renderPrayer(){if(!hasAdhan()){$('#prWhere').textContent='تعذّر ت
   const cs=$('#prCity');if(!cs.options.length){cs.innerHTML='<option value="-1">اختر مدينة…</option>'+CITIES.map((c,i)=>`<option value="${i}">${esc(c[0])}</option>`).join('');
     $('#prMethod').innerHTML=METHODS.map(m=>`<option value="${m[0]}">طريقة الحساب: ${esc(m[1])}</option>`).join('')}
   cs.value=p.mode==='city'?p.city:-1;$('#prMethod').value=p.method;$$('#prMadhab button').forEach(b=>b.classList.toggle('on',b.dataset.m===p.madhab));
+  {const m=METHODS.find(x=>x[0]===p.method);$('#prMoreSum').textContent=(m?m[1]:p.method)+' · '+(p.madhab==='Hanafi'?'العصر: الحنفي':'العصر: الجمهور')}
   let rows='<tr><th>اليوم</th>'+PN.map(x=>`<th>${x[1]}</th>`).join('')+'</tr>';const d0=ymdIn(p.tz);
   for(let k=0;k<30;k++){const d=new Date(d0);d.setDate(d.getDate()+k);const tt=prTimes(d);
     rows+=`<tr class="${k===0?'on':''}"><td>${new Intl.DateTimeFormat('ar-u-nu-arab',{weekday:'short',day:'numeric',month:'numeric'}).format(d)}</td>${PN.map(x=>`<td>${tfmt(tt[x[0]])}</td>`).join('')}</tr>`}
